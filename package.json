@@ -1,0 +1,12 @@
+{
+  "name": "zerobreak-ctf-frontend",
+  "version": "1.0.0",
+  "description": "ZeroBreak CTF — Frontend",
+  "scripts": {
+    "dev": "npx serve public -p 3000",
+    "start": "npx serve public"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}
