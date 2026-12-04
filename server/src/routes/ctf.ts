@@ -1238,13 +1238,34 @@ STRICT RULES:
 - NEVER query ctf_attempts, ctf_participants, ctf_flag_solves, ctf_login_events, pg_catalog, or information_schema.
 - If a question cannot be answered with SELECT, respond: SELECT 'Query not allowed' AS error;`;
 
-      const response = await ai.models.generateContent({
-        model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
-        contents: sanitizedPrompt,
-        config: { systemInstruction },
-      });
+      const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+      const maxAttempts = 3;
+      let response: any = null;
+      let lastErr: any = null;
 
-      generatedSQL = (response.text || '')
+      for (let attemptIdx = 0; attemptIdx < maxAttempts; attemptIdx++) {
+        try {
+          response = await ai.models.generateContent({
+            model: primaryModel,
+            contents: sanitizedPrompt,
+            config: { systemInstruction },
+          });
+          lastErr = null;
+          break;
+        } catch (modelErr: any) {
+          lastErr = modelErr;
+          const msg = String(modelErr?.message || modelErr || '');
+          const isTransient = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(msg);
+          if (!isTransient || attemptIdx === maxAttempts - 1) {
+            throw modelErr;
+          }
+          await new Promise((r) => setTimeout(r, 400 * (attemptIdx + 1)));
+        }
+      }
+
+      if (lastErr) throw lastErr;
+
+      generatedSQL = (response?.text || '')
         .trim()
         .replace(/^```(?:sql)?\s*/i, '')
         .replace(/```$/i, '')
