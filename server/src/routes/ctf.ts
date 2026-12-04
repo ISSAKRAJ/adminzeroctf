@@ -1239,7 +1239,7 @@ STRICT RULES:
 - If a question cannot be answered with SELECT, respond: SELECT 'Query not allowed' AS error;`;
 
       const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-      const maxAttempts = 3;
+      const maxAttempts = 2;
       let response: any = null;
       let lastErr: any = null;
 
@@ -1248,18 +1248,21 @@ STRICT RULES:
           response = await ai.models.generateContent({
             model: primaryModel,
             contents: sanitizedPrompt,
-            config: { systemInstruction },
+            config: {
+              systemInstruction,
+              abortSignal: AbortSignal.timeout(12_000),
+            },
           });
           lastErr = null;
           break;
         } catch (modelErr: any) {
           lastErr = modelErr;
           const msg = String(modelErr?.message || modelErr || '');
-          const isTransient = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand/i.test(msg);
+          const isTransient = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|TimeoutError|AbortError/i.test(msg);
           if (!isTransient || attemptIdx === maxAttempts - 1) {
             throw modelErr;
           }
-          await new Promise((r) => setTimeout(r, 400 * (attemptIdx + 1)));
+          await new Promise((r) => setTimeout(r, 400));
         }
       }
 
