@@ -1238,19 +1238,24 @@ STRICT RULES:
 - NEVER query ctf_attempts, ctf_participants, ctf_flag_solves, ctf_login_events, pg_catalog, or information_schema.
 - If a question cannot be answered with SELECT, respond: SELECT 'Query not allowed' AS error;`;
 
-      const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-      const maxAttempts = 2;
+      const modelChain = [
+        process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-3.6-flash',
+        'gemini-3.8-flash',
+      ].filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i);
+
       let response: any = null;
       let lastErr: any = null;
 
-      for (let attemptIdx = 0; attemptIdx < maxAttempts; attemptIdx++) {
+      for (const modelName of modelChain) {
         try {
           response = await ai.models.generateContent({
-            model: primaryModel,
+            model: modelName,
             contents: sanitizedPrompt,
             config: {
               systemInstruction,
-              abortSignal: AbortSignal.timeout(12_000),
+              abortSignal: AbortSignal.timeout(8_000),
             },
           });
           lastErr = null;
@@ -1258,11 +1263,8 @@ STRICT RULES:
         } catch (modelErr: any) {
           lastErr = modelErr;
           const msg = String(modelErr?.message || modelErr || '');
-          const isTransient = /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|TimeoutError|AbortError/i.test(msg);
-          if (!isTransient || attemptIdx === maxAttempts - 1) {
-            throw modelErr;
-          }
-          await new Promise((r) => setTimeout(r, 400));
+          const canFallback = /503|429|404|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|TimeoutError|AbortError|aborted|NOT_FOUND/i.test(msg);
+          if (!canFallback) throw modelErr;
         }
       }
 
@@ -1271,7 +1273,7 @@ STRICT RULES:
       generatedSQL = (response?.text || '')
         .trim()
         .replace(/^```(?:sql)?\s*/i, '')
-        .replace(/```$/i, '')
+        .replace(/```\s*$/i, '')
         .trim();
     } catch (e: any) {
       console.error('[ZeroBreak CTF] Gemini error:', e.message);
