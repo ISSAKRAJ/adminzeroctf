@@ -9,7 +9,7 @@ const isLocalHost =
   window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 const API_BASE = isLocalHost
   ? 'http://localhost:5001/api/ctf'
-  : 'https://zerobreak-backend.onrender.com/api/ctf';
+  : 'https://adminzeroctf.onrender.com/api/ctf';
 
 document.getElementById('api-endpoint-display').textContent = API_BASE + '/attempt';
 

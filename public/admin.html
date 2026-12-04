@@ -200,7 +200,7 @@
   <div class="login-box">
     <h2>⚡ ADMIN FORENSICS</h2>
     <p>ZeroBreak CTF — Research &amp; Tracking</p>
-    <input type="text" id="admin-url" class="login-input" placeholder="Backend URL (e.g. http://localhost:5001)" />
+    <input type="text" id="admin-url" class="login-input" placeholder="Backend URL (e.g. https://adminzeroctf.onrender.com)" />
     <input type="password" id="admin-key" class="login-input" placeholder="CTF_ADMIN_KEY" />
     <button class="login-btn" id="login-btn" onclick="login()">Access Dashboard</button>
     <div class="login-error" id="login-error">Invalid key or backend unreachable.</div>
@@ -375,7 +375,9 @@ let flagLookup = new Map();
 
 (function prefillLocalUrl() {
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-  if (isLocal) document.getElementById('admin-url').value = 'http://localhost:5001';
+  document.getElementById('admin-url').value = isLocal
+    ? 'http://localhost:5001'
+    : 'https://adminzeroctf.onrender.com';
 })();
 
 async function login() {

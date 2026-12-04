@@ -44,7 +44,7 @@ zerobreak-ctf/
    ENCRYPTION_KEY=your-64-char-hex-key
    CTF_SESSION_SECRET=your-long-random-session-secret
    CTF_ADMIN_KEY=your-secret-admin-key
-   FRONTEND_URL=https://your-vercel-app.vercel.app
+   FRONTEND_URL=https://adminzeroctf.vercel.app
    NODE_ENV=production
    PORT=5001
    ```
@@ -54,9 +54,9 @@ zerobreak-ctf/
 
 ## Step 3: Frontend → Deploy to Vercel
 
-1. Connect the repo on [vercel.com](https://vercel.com) with **Output Directory**: `public`.
-2. Update the production fallback URL in `public/app.js` if your Render backend URL differs.
-3. For security hygiene, keep `public/admin.html` off public Vercel deployments (or open it locally against your production backend URL using `CTF_ADMIN_KEY`).
+1. Connect the repo on [vercel.com](https://vercel.com) (the root `vercel.json` automatically configures `outputDirectory: "public"` and `.vercelignore` excludes `public/admin.html` from public Vercel deployments).
+2. `public/app.js` targets `https://adminzeroctf.onrender.com/api/ctf` in production and `http://localhost:5001/api/ctf` locally.
+3. Open `public/admin.html` locally in your browser (or via `npm run dev`) to inspect the forensics dashboard against `https://adminzeroctf.onrender.com` using your `CTF_ADMIN_KEY`.
 
 ---
 
@@ -67,19 +67,19 @@ All admin endpoints require the `X-Admin-Key` header matching `CTF_ADMIN_KEY`:
 ```bash
 # Full dashboard metrics, layer breakdown, players, IPs, raw attempts
 curl -H "X-Admin-Key: your-admin-key" \
-  https://zerobreak-backend.onrender.com/api/ctf/admin/dashboard
+  https://adminzeroctf.onrender.com/api/ctf/admin/dashboard
 
 # Registered participants + solves + break methods
 curl -H "X-Admin-Key: your-admin-key" \
-  https://zerobreak-backend.onrender.com/api/ctf/admin/participants
+  https://adminzeroctf.onrender.com/api/ctf/admin/participants
 
 # Full dossier & attack timeline for one player
 curl -H "X-Admin-Key: your-admin-key" \
-  https://zerobreak-backend.onrender.com/api/ctf/admin/player/<handle>
+  https://adminzeroctf.onrender.com/api/ctf/admin/player/<handle>
 
 # Export all participants, solves, logins, and attempts as JSON
 curl -H "X-Admin-Key: your-admin-key" \
-  https://zerobreak-backend.onrender.com/api/ctf/admin/export
+  https://adminzeroctf.onrender.com/api/ctf/admin/export
 ```
 
 ---
