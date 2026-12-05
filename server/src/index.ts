@@ -26,6 +26,12 @@ app.use(
         return callback(null, true);
       }
 
+      // Allow production and preview deployment URLs belonging to adminzeroctf on Vercel
+      const isProjectVercelOrigin = /^https:\/\/adminzeroctf(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(cleanOrigin);
+      if (isProjectVercelOrigin) {
+        return callback(null, true);
+      }
+
       // Allow localhost / 127.0.0.1 in non-production or when FRONTEND_URL is not restricted
       const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(cleanOrigin);
       if (isLocalOrigin || (process.env.NODE_ENV !== 'production' && allowedOrigins.length === 0)) {
@@ -51,6 +57,17 @@ app.use(
 );
 
 app.use(express.json({ limit: '256kb' }));
+
+// Root service info & Render default health probe
+app.get('/', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'ZeroBreak CTF Backend',
+    version: '3.0',
+    health: '/health',
+    api: '/api/ctf',
+  });
+});
 
 // Health check
 app.get('/health', (_req, res) => {
