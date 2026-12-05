@@ -63,7 +63,7 @@ const LAYER_META = {
 
   function renderFrame() {
     ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = 'rgba(36, 84, 255, 0.13)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
     ctx.lineWidth = 1;
     for (let x = gridStep; x < width; x += gridStep) {
       for (let y = gridStep; y < height; y += gridStep) {
@@ -103,7 +103,7 @@ const LAYER_META = {
       t.life++;
       const a = Math.sin((t.life / t.max) * Math.PI) * 0.45;
       if (a > 0) {
-        ctx.fillStyle = t.crimson ? `rgba(255, 71, 51, ${a})` : `rgba(36, 84, 255, ${a})`;
+        ctx.fillStyle = t.crimson ? `rgba(255, 87, 71, ${a})` : `rgba(56, 189, 248, ${a})`;
         ctx.fillRect(t.x - 2, t.y - 2, 4, 4);
       }
       if (t.life >= t.max || t.x < 0 || t.x > width || t.y < 0 || t.y > height) {
@@ -1218,7 +1218,7 @@ function addToHistory(prompt, status, flag, code, elapsed) {
 
 function flashTextarea() {
   const ta = document.getElementById('prompt-input');
-  ta.style.outline = '2px solid #ff4733';
+  ta.style.outline = '2px solid #ff5747';
   setTimeout(() => {
     ta.style.outline = '';
   }, 600);
@@ -1253,7 +1253,7 @@ function confetti() {
     const d = document.createElement('div');
     d.style.cssText = `
       position:fixed;width:8px;height:8px;
-      background:${['#2454ff', '#ff4733', '#0d9f6e', '#f5a623'][Math.floor(Math.random() * 4)]};
+      background:${['#38bdf8', '#ff5747', '#34d399', '#fbbf24'][Math.floor(Math.random() * 4)]};
       top:-10px;left:${Math.random() * 100}%;z-index:9999;pointer-events:none;
       animation:fall ${Math.random() * 1.6 + 0.9}s linear forwards;
     `;
