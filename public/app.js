@@ -1047,8 +1047,10 @@ async function loadLeaderboard() {
           else rankChange = `<span class="rank-down">-${rank - prevRank}</span>`;
         }
 
+        const isTop5 = rank <= 5;
         const rankHtml =
           rank <= 3 ? `<span class="rank-medal">#${rank}</span>` : `#${rank}`;
+        const top5Tag = isTop5 ? ' <span class="top5-tag">TOP 5</span>' : '';
         const isMe = row.handle === currentHandle;
         const solvedCount = Number(row.flags_captured || 0);
         const progPct = Math.round((solvedCount / 6) * 100);
@@ -1063,8 +1065,8 @@ async function loadLeaderboard() {
           .join('');
 
         return `
-          <tr class="${isMe ? 'my-row' : ''} ${prevRank !== undefined && rank < prevRank ? 'rank-improved' : ''}">
-            <td class="rank-cell">${rankHtml}${rankChange}</td>
+          <tr class="${isTop5 ? 'top5-row' : ''} ${isMe ? 'my-row' : ''} ${prevRank !== undefined && rank < prevRank ? 'rank-improved' : ''}">
+            <td class="rank-cell">${rankHtml}${top5Tag}${rankChange}</td>
             <td>${escapeHTML(row.handle)}${isMe ? '<span class="you-badge">YOU</span>' : ''}</td>
             <td>
               <span class="lb-prog-wrap">

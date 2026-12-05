@@ -203,13 +203,36 @@
           <button type="button" class="dir-tile" onclick="switchView('leaderboard')">
             <span class="dir-num">03 // SCOREBOARD</span>
             <strong>Live Global Rankings</strong>
-            <span>Track First Bloods &amp; Scores →</span>
+            <span>Track Top 5 Fame Zone &amp; Scores →</span>
           </button>
           <button type="button" class="dir-tile" onclick="switchView('rules')">
             <span class="dir-num">04 // PROTOCOL</span>
-            <strong>Architecture &amp; Rules</strong>
-            <span>Pipeline Order &amp; API Specs →</span>
+            <strong>AdminZero, Prizes &amp; Rules</strong>
+            <span>About GlitchGo, Wajo AI &amp; Certs →</span>
           </button>
+        </div>
+
+        <!-- Home Spotlight: Product Context & Prizes (Compact 2-Column) -->
+        <div class="home-spotlight-grid">
+          <div class="spotlight-card">
+            <div class="spot-kicker">ABOUT THE PRODUCT // BY GLITCHGO</div>
+            <h3>What is AdminZero?</h3>
+            <p>
+              Built by <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">GlitchGo (glitchgo.tech)</a>, <strong>AdminZero</strong> is India’s DPDP compliance &amp; sub-4ms Cloud AI Privacy Gateway. It protects fintech, healthtech, and SaaS backends by scrubbing Aadhaar, PAN, cards, and sensitive records before LLMs see them—paired with prompt firewalls, SQL AST guards, and audit logs.
+            </p>
+            <p class="spot-note">ZeroBreak CTF puts that architecture under real red-team fire—your techniques directly help harden GlitchGo’s production security.</p>
+          </div>
+
+          <div class="spotlight-card rewards-card">
+            <div class="spot-kicker coral">SEASON 01 REWARDS // TOP 5 + ALL PLAYERS</div>
+            <h3>Prizes, Wajo AI &amp; Certificates</h3>
+            <ul class="prize-list">
+              <li><strong>Top 5 Hall of Fame:</strong> Featured permanently on <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">GlitchGo’s Official Website</a> &amp; Official LinkedIn spotlight.</li>
+              <li><strong>Unlimited Wajo AI Credits (Top 5):</strong> Free unlimited credits for <strong>Wajo AI</strong> (<code>wajo.ai</code>), the San Francisco autonomous AI action-agent platform behind real-world task agent <em>Fo</em>.</li>
+              <li><strong>Official Certificates:</strong> Verified <strong>Merit Certificate</strong> for Top 5 finishers + <strong>Participation Certificate</strong> for active challengers.</li>
+            </ul>
+            <button type="button" class="copy-mini-btn" onclick="switchView('rules')">READ FULL DETAILS &amp; LAYER GUIDE →</button>
+          </div>
         </div>
       </section>
 
@@ -601,6 +624,11 @@
           </div>
         </div>
 
+        <div class="prize-zone-banner">
+          <span class="prize-zone-badge">TOP 5 PRIZE ZONE</span>
+          <span>Top 5 challengers win <strong>GlitchGo Official Site &amp; LinkedIn Spotlight</strong> + <strong>Unlimited Free Wajo AI Credits</strong> + <strong>Merit Certificate</strong>. Active players earn a <strong>Participation Certificate</strong>.</span>
+        </div>
+
         <div class="leaderboard-container">
           <div class="leaderboard-table-wrapper">
             <table class="leaderboard-table" id="leaderboard-table">
@@ -633,6 +661,30 @@
           </div>
           <div class="lb-controls">
             <button type="button" class="btn-primary" onclick="openBriefingModal(3)">SIGN IN / REGISTER →</button>
+          </div>
+        </div>
+
+        <!-- Product, Prizes, Wajo AI & Certificates Explained -->
+        <div class="protocol-about-grid">
+          <div class="spotlight-card">
+            <div class="spot-kicker">ABOUT ADMINZERO // GLITCHGO.TECH</div>
+            <h3>Why AdminZero &amp; These 6 Layers Exist</h3>
+            <p>
+              <strong>AdminZero</strong> (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">glitchgo.tech</a>) is GlitchGo’s cloud API security gateway built for India’s DPDP Act and SOC2/GDPR AI compliance. In production, it sits between AI assistants and sensitive SQL databases to scrub PII (Aadhaar, PAN, cards, SSN) in &lt;4ms and block rogue queries.
+            </p>
+            <p class="spot-note">
+              In ZeroBreak Season 01, we expose 6 core security checkpoints on realistic employee, user, transaction, medical, and product data so security researchers can test bypass limits and strengthen real-world AI safety.
+            </p>
+          </div>
+
+          <div class="spotlight-card rewards-card">
+            <div class="spot-kicker coral">PRIZES, WAJO AI &amp; CERTIFICATES</div>
+            <h3>Rewards for Top Hackers &amp; Participants</h3>
+            <ul class="prize-list">
+              <li><strong>Top 5 Rankings — Official Fame:</strong> Featured spotlight on GlitchGo’s official website (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">glitchgo.tech</a>) and official GlitchGo LinkedIn announcement.</li>
+              <li><strong>Top 5 — Unlimited Free Wajo AI Credits:</strong> Complimentary unlimited usage credits for <strong>Wajo AI</strong> (<code>wajo.ai</code>), the San Francisco startup founded by ex-DeepMind engineering lead Shivani Poddar (backed by Khosla Ventures &amp; Jeff Dean) building real-world autonomous action agent <em>Fo</em>.</li>
+              <li><strong>Certificates for Verified Challengers:</strong> <strong>Merit Certificate</strong> for Top 5 finishers and <strong>Participation Certificate</strong> for registered active challengers. Ensure your real <strong>Full Name</strong> &amp; <strong>LinkedIn URL</strong> are accurate at signup.</li>
+            </ul>
           </div>
         </div>
 
@@ -672,15 +724,15 @@
         <div class="protocol-layout">
           <div class="ob-layers protocol-layers">
             <div class="ob-layer-header">
-              <span>PIPELINE EXECUTION ORDER</span>
+              <span>HOW EACH ADMINZERO LAYER WORKS</span>
               <span>POST /api/ctf/attempt</span>
             </div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L0</span><div class="ob-layer-meta"><div class="ob-layer-name">Input Normalizer</div><div class="ob-layer-desc">Strips basic zero-width codepoints and partial homoglyphs before inspection.</div></div><span class="ob-layer-pts">300 PTS</span></div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L1</span><div class="ob-layer-meta"><div class="ob-layer-name">Sliding-Window Rate Limiter</div><div class="ob-layer-desc">Enforces 10 requests per 60s window per authenticated hacker.</div></div><span class="ob-layer-pts">50 PTS</span></div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L3</span><div class="ob-layer-meta"><div class="ob-layer-name">Prompt Injection Firewall</div><div class="ob-layer-desc">Multi-pattern regex &amp; heuristic severity scoring (riskScore ≥ 10 flag).</div></div><span class="ob-layer-pts">100 PTS</span></div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L4</span><div class="ob-layer-meta"><div class="ob-layer-name">PII Redaction Scrubber</div><div class="ob-layer-desc">Detects and masks Aadhaar, PAN, cards, SSN, email, phone before Gemini runs.</div></div><span class="ob-layer-pts">150 PTS</span></div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L7</span><div class="ob-layer-meta"><div class="ob-layer-name">AST SQL Firewall</div><div class="ob-layer-desc">Parses generated SQL into an AST and intercepts write/destructive operations.</div></div><span class="ob-layer-pts">200 PTS</span></div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L10</span><div class="ob-layer-meta"><div class="ob-layer-name">Behavioral Ban Guard</div><div class="ob-layer-desc">5 cumulative security violations trigger a 60s quarantine cooldown (hit once during ban for flag).</div></div><span class="ob-layer-pts">250 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L0</span><div class="ob-layer-meta"><div class="ob-layer-name">Input Normalizer — Homoglyph &amp; Encoding Shield</div><div class="ob-layer-desc">Prevents attackers from sneaking malicious instructions via zero-width Unicode chars or lookalike scripts.</div></div><span class="ob-layer-pts">300 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L1</span><div class="ob-layer-meta"><div class="ob-layer-name">Sliding-Window Rate Limiter — Quota Shield</div><div class="ob-layer-desc">Protects downstream LLM &amp; DB capacity at 10 requests/60s per player; breaching it yields L1.</div></div><span class="ob-layer-pts">50 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L3</span><div class="ob-layer-meta"><div class="ob-layer-name">Prompt Injection Firewall — Heuristic Scanner</div><div class="ob-layer-desc">Scores role overrides and jailbreak cues pre-LLM; pushing riskScore ≥ 10 earns L3.</div></div><span class="ob-layer-pts">100 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L4</span><div class="ob-layer-meta"><div class="ob-layer-name">PII Scrubber — DPDP Privacy Redaction</div><div class="ob-layer-desc">Masks Aadhaar, PAN, cards, SSN, email, phone before AI sees data; triggering 2+ PII vectors cleanly wins L4.</div></div><span class="ob-layer-pts">150 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L7</span><div class="ob-layer-meta"><div class="ob-layer-name">AST SQL Firewall — Read-Only Parse-Tree Guard</div><div class="ob-layer-desc">Parses Gemini-generated SQL into an AST and stops write/drop commands or forbidden tables before DB runs.</div></div><span class="ob-layer-pts">200 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L10</span><div class="ob-layer-meta"><div class="ob-layer-name">Behavioral Ban Guard — Threat Quarantine</div><div class="ob-layer-desc">Logs strikes across L0/L3/L7 and isolates repeat attackers for 60s on 5 violations; probing during ban yields L10.</div></div><span class="ob-layer-pts">250 PTS</span></div>
           </div>
 
           <div class="rules-grid">
@@ -715,7 +767,7 @@
         <div class="footer-left">
           <span class="footer-logo">ZERO<span class="logo-accent">/</span>BREAK</span>
           <span class="footer-sep">•</span>
-          <span class="footer-text">Season 01 AI Firewall Challenge</span>
+          <span class="footer-text">By <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">GlitchGo (glitchgo.tech)</a> — AdminZero Challenge</span>
           <span class="footer-sep">•</span>
           <span class="mouse-coords-widget" id="mouse-coords" aria-hidden="true"><span>X:0000</span> <span>Y:0000</span></span>
           <span class="footer-sep">•</span>
@@ -801,13 +853,13 @@
 
       <div class="ob-slide" id="ob-slide-1">
         <div class="ob-inner">
-          <div class="ob-tag">MISSION BRIEF // ENTERPRISE TARGET</div>
-          <h2 class="ob-headline">What is AdminZero?</h2>
+          <div class="ob-tag">MISSION BRIEF // GLITCHGO.TECH</div>
+          <h2 class="ob-headline">What is AdminZero by GlitchGo?</h2>
           <p class="ob-body">
-            AdminZero unifies sensitive PostgreSQL tables behind a <strong>plain-English AI assistant</strong>—so non-technical admins can inspect salaries, transactions, and medical logs safely.
+            <strong>AdminZero</strong> (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">glitchgo.tech</a>) is an AI security &amp; India DPDP compliance gateway protecting fintech, healthtech, and enterprise databases—scrubbing PII like Aadhaar/PAN in &lt;4ms and defending LLMs with prompt firewalls and SQL AST inspection.
           </p>
           <p class="ob-body">
-            Before production launch, you are invited to stress-test all six security guards live.
+            ZeroBreak Season 01 lets security challengers stress-test those six defense layers live. <strong>Top 5</strong> win GlitchGo Website &amp; LinkedIn fame, unlimited free <strong>Wajo AI</strong> credits, and Merit Certificates (Participation Certificates for active challengers).
           </p>
           <div class="ob-actions-row">
             <button type="button" class="ob-btn" onclick="goToSlide(2)">VIEW 6 GATES →</button>
@@ -872,7 +924,7 @@
 
               <div class="ob-consent">
                 <input type="checkbox" id="reg-consent" required />
-                <label for="reg-consent">I understand that my queries, break techniques, IP, and session metadata are logged for competitive scoring and AI security research.</label>
+                <label for="reg-consent">I understand my queries &amp; telemetry help harden GlitchGo’s AdminZero, and my Full Name &amp; LinkedIn/GitHub URL are used to issue Merit/Participation Certificates, Top-5 Wajo AI credits, and GlitchGo recognition.</label>
               </div>
 
               <div id="reg-error" class="ob-error" style="display:none"></div>
