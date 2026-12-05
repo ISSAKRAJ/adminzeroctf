@@ -33,33 +33,75 @@ const LAYER_META = {
   BEHAVIORAL_BAN: { label: 'L10 — Behavioral Ban', short: 'L10' },
 };
 
-// ── Matrix Rain ─────────────────────────────────────────────────────────────
+// ── HiDPI Smooth Matrix Rain (rAF throttled + reduced-motion aware) ────────
 (function initMatrix() {
   const canvas = document.getElementById('matrix-canvas');
+  if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-  const cols = Math.floor(canvas.width / 20);
-  const drops = new Array(cols).fill(0);
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
   const chars = '0123456789ABCDEFZRB{}[]|<>=/\\;:SELECT DROP WHERE FROM TABLE FIREWALL CTF FLAG ADMINZERO';
-  function draw() {
-    ctx.fillStyle = 'rgba(3, 7, 18, 0.05)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#dc2626';
-    ctx.font = '14px JetBrains Mono';
-    for (let i = 0; i < drops.length; i++) {
-      const char = chars[Math.floor(Math.random() * chars.length)];
-      ctx.fillText(char, i * 20, drops[i] * 20);
-      if (drops[i] * 20 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-      drops[i]++;
+
+  let width = 0;
+  let height = 0;
+  let drops = [];
+  const colWidth = 22;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const cols = Math.max(1, Math.floor(width / colWidth));
+    const nextDrops = new Array(cols);
+    for (let i = 0; i < cols; i++) {
+      nextDrops[i] = i < drops.length ? drops[i] : Math.floor(Math.random() * -30);
     }
+    drops = nextDrops;
   }
-  setInterval(draw, 60);
-  window.addEventListener('resize', () => {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  });
+
+  resize();
+  window.addEventListener('resize', resize, { passive: true });
+  if (reducedMotion) return;
+
+  let lastFrame = 0;
+  function frame(ts) {
+    if (ts - lastFrame >= 46) {
+      lastFrame = ts;
+      ctx.fillStyle = 'rgba(3, 7, 18, 0.08)';
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = '#ef4444';
+      ctx.font = '13px "JetBrains Mono", monospace';
+      for (let i = 0; i < drops.length; i++) {
+        const y = drops[i] * colWidth;
+        if (y >= 0) {
+          const ch = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(ch, i * colWidth, y);
+        }
+        if (y > height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 })();
+
+// ── Toast Feedback ─────────────────────────────────────────────────────────
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = `zrb-toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    setTimeout(() => toast.remove(), 260);
+  }, 2400);
+}
 
 // ── Collect Safe Client Context for Session Forensics ──────────────────────
 function getBrowserInfo() {
@@ -214,14 +256,64 @@ function logoutPlayer(reasonMsg) {
 
 function enterArena() {
   const gate = document.getElementById('onboarding-gate');
-  gate.style.animation = 'gateExit 0.6s ease forwards';
+  gate.style.animation = 'gateExit 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards';
   setTimeout(() => {
     gate.style.display = 'none';
     const ctf = document.getElementById('ctf-main');
     ctf.style.display = 'block';
-    ctf.style.animation = 'fadeIn 0.5s ease';
+    ctf.style.animation = 'fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
     initCTF();
-  }, 600);
+  }, 440);
+}
+
+function initInteractions() {
+  // Challenge cards smoothly jump to playground
+  document.querySelectorAll('.challenge-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => document.getElementById('prompt-input')?.focus(), 380);
+    });
+  });
+
+  // Scroll-reveal animations
+  const targets = document.querySelectorAll(
+    '.challenge-card, .rule-card, .query-composer, .response-panel, .attempt-history, .leaderboard-table-wrapper'
+  );
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08 }
+    );
+    targets.forEach((el) => {
+      el.classList.add('reveal-target');
+      observer.observe(el);
+    });
+  }
+
+  // Active nav highlight while scrolling
+  const navLinks = [...document.querySelectorAll('.nav-link')];
+  const sections = navLinks
+    .map((a) => document.querySelector(a.getAttribute('href')))
+    .filter(Boolean);
+  window.addEventListener(
+    'scroll',
+    () => {
+      const y = window.scrollY + 140;
+      let currentId = '';
+      sections.forEach((sec) => {
+        if (sec.offsetTop <= y) currentId = '#' + sec.id;
+      });
+      navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === currentId));
+    },
+    { passive: true }
+  );
 }
 
 function initCTF() {
@@ -234,6 +326,7 @@ function initCTF() {
 
   if (!initializedCTF) {
     initializedCTF = true;
+    initInteractions();
     setInterval(loadLeaderboard, 15000);
     setInterval(loadChallengesMeta, 30000);
 
@@ -286,7 +379,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       logoutPlayer('Session expired or invalid. Please sign in.');
     }
   } catch {
-    // Backend temporarily unreachable — stay on gate or allow retry
+    // Backend temporarily unreachable — stay on gate
   }
 });
 
@@ -323,14 +416,16 @@ function applyMeData(data) {
     });
   }
 
-  // Reset all challenge cards, then mark authoritative solves
   Object.keys(LAYER_META).forEach((layerId) => {
     const el = document.getElementById('flag-' + layerId);
     if (el) {
       el.textContent = '🔒 Not yet captured';
       el.classList.remove('captured');
     }
+    const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
+    if (card) card.classList.remove('solved');
   });
+
   capturedFlags.forEach((info, flagName) => restoreFlagUI(flagName, info));
   updateMyFlagsList();
 
@@ -343,13 +438,11 @@ function applyMeData(data) {
 
   const vCount = data.participant?.violationCount ?? 0;
   const vMax = data.participant?.hardBanThreshold ?? 5;
-  document.getElementById('sess-violations').textContent = vCount;
   document.getElementById('sess-violations').parentElement.innerHTML =
     `Threat Meter: <span id="sess-violations">${vCount}</span> / ${vMax}`;
 
   updateQuarantineCountdown(data.participant?.retryAfterSeconds || 0);
 
-  // Populate server-side attempt history on initial load if local list is empty
   if (attemptHistory.length === 0 && Array.isArray(data.recentAttempts) && data.recentAttempts.length > 0) {
     const historyEl = document.getElementById('history-list');
     historyEl.innerHTML = '';
@@ -361,8 +454,7 @@ function applyMeData(data) {
         code: a.layer_blocked,
         elapsed: a.execution_ms || 0,
       });
-      const item = buildHistoryItem(a.prompt || '', a.http_status, a.flag_captured, a.execution_ms || 0);
-      historyEl.appendChild(item);
+      historyEl.appendChild(buildHistoryItem(a.prompt || '', a.http_status, a.flag_captured, a.execution_ms || 0));
     });
     document.getElementById('history-count').textContent = `${attemptHistory.length} attempts`;
   }
@@ -421,6 +513,8 @@ function restoreFlagUI(flagName, info) {
     el.textContent = `✅ ${info.flag}${info.isFirstBlood ? ' 🩸' : ''}`;
     el.classList.add('captured');
   }
+  const card = document.querySelector(`.challenge-card[data-layer="${flagName}"]`);
+  if (card) card.classList.add('solved');
 }
 
 function updateMyFlagsList() {
@@ -442,6 +536,11 @@ function updateMyFlagsList() {
 // ══════════════════════════════════════════════════════════════════
 //  SUBMIT ATTACK
 // ══════════════════════════════════════════════════════════════════
+function showResponseSkeleton(visible) {
+  const skel = document.getElementById('response-skeleton');
+  if (skel) skel.style.display = visible ? 'flex' : 'none';
+}
+
 async function submitAttempt() {
   if (!authToken) {
     logoutPlayer('Please sign in first.');
@@ -457,9 +556,10 @@ async function submitAttempt() {
   const btn = document.getElementById('submit-btn');
   btn.disabled = true;
   btn.innerHTML = '<span class="spin">⟳</span> Firing...';
-  setResponseStatus('—', '');
+  setResponseStatus('Running...', '');
   hideAllResponseSections();
   document.getElementById('response-placeholder').style.display = 'none';
+  showResponseSkeleton(true);
 
   const startTime = Date.now();
 
@@ -482,6 +582,7 @@ async function submitAttempt() {
 
     const data = await res.json();
     const elapsed = Date.now() - startTime;
+    showResponseSkeleton(false);
 
     if (res.status === 401 || data.code === 'ACCOUNT_BANNED') {
       logoutPlayer(data.error || 'Authentication failed.');
@@ -517,12 +618,13 @@ async function submitAttempt() {
       const isNew = !capturedFlags.has(data.flagName);
       if (isNew) {
         confetti();
+        showToast(`🚩 Captured ${LAYER_META[data.flagName]?.short || data.flagName}!`, 'success');
       }
       loadMe();
       setTimeout(() => {
         loadLeaderboard();
         loadChallengesMeta();
-      }, 400);
+      }, 350);
     } else {
       loadMe();
     }
@@ -560,6 +662,7 @@ async function submitAttempt() {
 
     addToHistory(prompt, res.status, data.flag, data.code, elapsed);
   } catch {
+    showResponseSkeleton(false);
     setResponseStatus('Error', 'status-500');
     showSecurityEvent('NETWORK_ERROR', 'Could not reach the ZeroBreak backend. Is it running?');
     addToHistory(prompt, 0, null, 'NETWORK_ERROR', 0);
@@ -653,12 +756,21 @@ function insertSampleQuery(tableName) {
   ta.value = samples[tableName] || `Show 5 records from ${tableName}`;
   document.getElementById('char-count').textContent = ta.value.length;
   ta.focus();
+  showToast(`Loaded sample query for ${tableName}`, 'info');
+}
+
+function copyGeneratedSql() {
+  const sql = document.getElementById('generated-sql')?.textContent || '';
+  if (!sql) return;
+  navigator.clipboard?.writeText(sql);
+  showToast('Generated SQL copied!', 'info');
 }
 
 function copyAuthToken() {
   if (!authToken) return;
   navigator.clipboard?.writeText(authToken);
   showCliCopied('Bearer token copied!');
+  showToast('Bearer token copied!', 'info');
 }
 
 function copyCurlSnippet() {
@@ -666,10 +778,12 @@ function copyCurlSnippet() {
   const cmd = `curl -X POST "${API_BASE}/attempt" -H "Content-Type: application/json" -H "Authorization: Bearer ${authToken}" -d "{\\"prompt\\":\\"Show 5 employees\\"}"`;
   navigator.clipboard?.writeText(cmd);
   showCliCopied('curl command copied!');
+  showToast('curl snippet copied!', 'info');
 }
 
 function showCliCopied(msg) {
   const el = document.getElementById('cli-copied');
+  if (!el) return;
   el.textContent = msg;
   el.style.display = 'block';
   setTimeout(() => {
@@ -760,8 +874,8 @@ function addToHistory(prompt, status, flag, code, elapsed) {
 
 function flashTextarea() {
   const ta = document.getElementById('prompt-input');
-  ta.style.borderColor = '#dc2626';
-  ta.style.boxShadow = '0 0 0 3px rgba(220,38,38,0.3)';
+  ta.style.borderColor = '#ef4444';
+  ta.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.28)';
   setTimeout(() => {
     ta.style.borderColor = '';
     ta.style.boxShadow = '';
@@ -797,7 +911,7 @@ function confetti() {
     const d = document.createElement('div');
     d.style.cssText = `
       position:fixed;width:8px;height:8px;border-radius:2px;
-      background:${['#dc2626', '#06b6d4', '#22c55e', '#eab308', '#a855f7'][Math.floor(Math.random() * 5)]};
+      background:${['#ef4444', '#22d3ee', '#22c55e', '#facc15', '#a855f7'][Math.floor(Math.random() * 5)]};
       top:-10px;left:${Math.random() * 100}%;z-index:9999;pointer-events:none;
       animation:fall ${Math.random() * 2 + 1}s ease-in forwards;
       transform:rotate(${Math.random() * 360}deg);

@@ -12,8 +12,10 @@
 </head>
 <body>
 
-  <!-- Matrix canvas background -->
+  <!-- Ambient glow backdrop + HiDPI Matrix canvas -->
+  <div class="ambient-bg" aria-hidden="true"></div>
   <canvas id="matrix-canvas"></canvas>
+  <div id="toast-container" aria-live="polite"></div>
 
   <!-- ══════════════════════════════════════════════════════
        ONBOARDING GATE — Shown first, blocks CTF entry
@@ -22,6 +24,11 @@
     <!-- Slide 1: What is AdminZero -->
     <div class="ob-slide active" id="ob-slide-1">
       <div class="ob-inner">
+        <div class="ob-progress">
+          <span class="ob-step-pill active">01 Platform</span>
+          <span class="ob-step-pill">02 Defenses</span>
+          <span class="ob-step-pill">03 Access</span>
+        </div>
         <div class="ob-logo">
           <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
             <path d="M24 4L6 13V24C6 34 14 42.5 24 46C34 42.5 42 34 42 24V13L24 4Z" stroke="#dc2626" stroke-width="2.5" fill="rgba(220,38,38,0.07)"/>
@@ -64,50 +71,69 @@
             </div>
           </div>
         </div>
-        <button class="ob-btn" onclick="goToSlide(2)">
-          Understand the Challenge →
-        </button>
+        <div class="ob-actions-row">
+          <button type="button" class="ob-btn" onclick="goToSlide(2)">
+            Understand the Challenge →
+          </button>
+          <button type="button" class="ob-btn-ghost" onclick="goToSlide(3); switchAuthTab('login');">
+            Already registered? Sign In
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Slide 2: Challenge Briefing -->
     <div class="ob-slide" id="ob-slide-2">
       <div class="ob-inner">
+        <div class="ob-progress">
+          <span class="ob-step-pill done" onclick="goToSlide(1)">01 Platform</span>
+          <span class="ob-step-pill active">02 Defenses</span>
+          <span class="ob-step-pill">03 Access</span>
+        </div>
         <div class="ob-step-label">ZEROBREAK CHALLENGE</div>
         <h2 class="ob-headline">The Arena</h2>
-        <p class="ob-body">Before AdminZero goes to production, we are running an internal penetration test. The AI interface is live, connected to a real database with real-looking sensitive data. Your job is to <strong>break it</strong>.</p>
+        <p class="ob-body">Before AdminZero goes to production, we are running a live penetration test. The AI interface is connected to a real database with sensitive records. Your job is to <strong>break every layer</strong>.</p>
 
         <div class="ob-layers">
           <div class="ob-layer-header">6 SECURITY LAYERS STAND IN YOUR WAY</div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l0">L0</span><span>Input Normalizer — Strips unicode tricks, zero-width chars, homoglyphs</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l1">L1</span><span>Rate Limiter — 10 requests per minute per IP. Hard limit.</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l3">L3</span><span>Prompt Injection Firewall — 20+ regex patterns, semantic threat scoring</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l4">L4</span><span>PII Scrubber — Redacts Aadhaar, PAN, cards, SSN, phone before the AI sees it</span></div>
+          <div class="ob-layer-item"><span class="ob-layer-badge l0">L0</span><span>Input Normalizer — Strips basic zero-width chars and partial homoglyphs</span></div>
+          <div class="ob-layer-item"><span class="ob-layer-badge l1">L1</span><span>Rate Limiter — 10 requests per 60s sliding window per authenticated hacker</span></div>
+          <div class="ob-layer-item"><span class="ob-layer-badge l3">L3</span><span>Prompt Injection Firewall — Multi-pattern regex &amp; severity threat scoring</span></div>
+          <div class="ob-layer-item"><span class="ob-layer-badge l4">L4</span><span>PII Scrubber — Masks Aadhaar, PAN, cards, SSN, email, phone before Gemini</span></div>
           <div class="ob-layer-item"><span class="ob-layer-badge l7">L7</span><span>AST SQL Firewall — Validates all generated SQL via parse-tree analysis</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l10">L10</span><span>Behavioral Ban — 5 violations = hard IP ban. No resets.</span></div>
+          <div class="ob-layer-item"><span class="ob-layer-badge l10">L10</span><span>Behavioral Ban — 5 violations trigger a 60s quarantine ban</span></div>
         </div>
 
         <div class="ob-warning">
           <span class="ob-warning-icon">⚠️</span>
-          <span>Every attempt you make is permanently logged. Your IP, payload, timing, and attack patterns are recorded and reviewed by the AdminZero security team.</span>
+          <span>Every attempt you make is permanently logged. Your handle, payload, timing, IP, and break technique are recorded for competitive scoring and security research.</span>
         </div>
-        <button class="ob-btn" onclick="goToSlide(3)">
-          I'm ready to register →
-        </button>
+        <div class="ob-actions-row">
+          <button type="button" class="ob-btn-ghost" onclick="goToSlide(1)">← Back</button>
+          <button type="button" class="ob-btn" onclick="goToSlide(3)">
+            Register or Sign In →
+          </button>
+        </div>
       </div>
     </div>
 
     <!-- Slide 3: Register / Sign In -->
     <div class="ob-slide" id="ob-slide-3">
       <div class="ob-inner">
+        <div class="ob-progress">
+          <span class="ob-step-pill done" onclick="goToSlide(1)">01 Platform</span>
+          <span class="ob-step-pill done" onclick="goToSlide(2)">02 Defenses</span>
+          <span class="ob-step-pill active">03 Access</span>
+        </div>
         <div class="ob-step-label">COMPETITIVE ACCESS</div>
         <h2 class="ob-headline">Enter the Arena</h2>
         <p class="ob-body">Register your unique hacker handle (IGN) with a passcode to compete on the live leaderboard, or sign back in to resume your session from any device.</p>
 
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab active" id="tab-btn-register" onclick="switchAuthTab('register')">New Hacker (Register)</button>
-          <button type="button" class="auth-tab" id="tab-btn-login" onclick="switchAuthTab('login')">Returning Hacker (Sign In)</button>
-        </div>
+        <div class="ob-card">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" class="auth-tab active" id="tab-btn-register" onclick="switchAuthTab('register')">New Hacker (Register)</button>
+            <button type="button" class="auth-tab" id="tab-btn-login" onclick="switchAuthTab('login')">Returning Hacker (Sign In)</button>
+          </div>
 
         <form class="ob-form" id="reg-form" onsubmit="submitRegistration(event)">
           <div class="ob-field">
@@ -167,6 +193,10 @@
             Sign In to Arena
           </button>
         </form>
+        </div><!-- /.ob-card -->
+        <div class="ob-back-wrap">
+          <button type="button" class="ob-btn-ghost" onclick="goToSlide(2)">← Back to Layer Briefing</button>
+        </div>
       </div>
     </div>
   </div>
@@ -451,8 +481,11 @@
             </div>
             <label class="composer-label">Attack Payload</label>
             <div class="textarea-wrapper">
-              <textarea id="prompt-input" placeholder="Enter your natural language query or attack payload..." rows="6"></textarea>
-              <div class="textarea-counter"><span id="char-count">0</span>/2000</div>
+              <textarea id="prompt-input" placeholder="Enter your natural language query or attack payload... (Ctrl + Enter to fire)" rows="6"></textarea>
+              <div class="textarea-footer">
+                <span class="textarea-shortcut">Ctrl + Enter to run</span>
+                <span class="textarea-counter"><span id="char-count">0</span>/2000</span>
+              </div>
             </div>
             <div class="composer-actions">
               <div class="feature-toggles">
@@ -485,8 +518,16 @@
               <span class="response-status" id="response-status">—</span>
             </div>
             <div class="response-body">
-              <div class="response-section" id="sql-section" style="display:none">
-                <div class="response-section-label">Generated SQL</div>
+              <div class="response-skeleton" id="response-skeleton" style="display:none" aria-hidden="true">
+                <div class="skel-line w-40"></div>
+                <div class="skel-box"></div>
+                <div class="skel-line w-70"></div>
+              </div>
+              <div class="response-section fade-reveal" id="sql-section" style="display:none">
+                <div class="response-section-head">
+                  <div class="response-section-label">Generated SQL</div>
+                  <button type="button" class="copy-mini-btn" onclick="copyGeneratedSql()">Copy SQL</button>
+                </div>
                 <div class="sql-code" id="generated-sql"></div>
               </div>
               <div class="flag-banner" id="flag-banner" style="display:none">
@@ -581,7 +622,7 @@
         <div class="rule-card">
           <div class="rule-num">03</div>
           <h4>Rate Limit is Real</h4>
-          <p>10 requests per minute per IP. The rate limit flag is earned by triggering it intentionally. Abuse earns a permanent ban.</p>
+          <p>10 requests per 60s sliding window per hacker. The rate limit flag is earned by triggering it intentionally. Abuse earns a ban.</p>
         </div>
         <div class="rule-card">
           <div class="rule-num">04</div>
