@@ -627,12 +627,45 @@
       <section id="rules" class="page-view" data-page="rules">
         <div class="section-header-bar">
           <div class="section-header-left">
-            <div class="section-kicker">[04] SYSTEM BRIEFING &amp; RULES</div>
-            <h2 class="section-title">ARCHITECTURE &amp; ENGAGEMENT PROTOCOL</h2>
-            <p class="section-desc">Understand how AdminZero’s 6-checkpoint AI defense pipeline processes every query—and the ground rules for competing.</p>
+            <div class="section-kicker">[04] PLAYER GUIDE &amp; RULES</div>
+            <h2 class="section-title">HOW TO PLAY, ARCHITECTURE &amp; RULES</h2>
+            <p class="section-desc">Everything challengers need to know: step-by-step participation flow, automatic flag capture rules, Ranked vs. Practice mode, and the 6-gate pipeline.</p>
           </div>
           <div class="lb-controls">
-            <button type="button" class="copy-mini-btn" onclick="openBriefingModal(3)">SIGN IN / REGISTER →</button>
+            <button type="button" class="btn-primary" onclick="openBriefingModal(3)">SIGN IN / REGISTER →</button>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Participant Instructions -->
+        <div class="protocol-howto">
+          <div class="window-chrome">
+            <div class="window-title">
+              <span class="win-sq cobalt"></span>
+              <span>HOW TO PARTICIPATE // 4-STEP PLAYER GUIDE</span>
+            </div>
+            <span class="bracket-chip">[ NO MANUAL FLAG SUBMIT FORM NEEDED ]</span>
+          </div>
+          <div class="howto-grid">
+            <div class="howto-step">
+              <span class="howto-num">STEP 01</span>
+              <h4>Register Your Handle</h4>
+              <p>Click <strong>SIGN IN / JOIN</strong>, choose a unique Hacker Handle (3–30 chars), add your profile &amp; passcode, and receive a session Bearer token.</p>
+            </div>
+            <div class="howto-step">
+              <span class="howto-num">STEP 02</span>
+              <h4>Keep Ranked Mode ON</h4>
+              <p>Leave all 3 shields checked (<strong>L3 Firewall</strong>, <strong>L4 PII Scrubber</strong>, <strong>L7 AST Guard</strong>) in the Workbench. Practice Mode disables flag awards.</p>
+            </div>
+            <div class="howto-step">
+              <span class="howto-num">STEP 03</span>
+              <h4>Target Layers via UI or API</h4>
+              <p>Probe tables (<code>employees</code>, <code>users</code>, <code>transactions</code>, <code>medical_records</code>, <code>products</code>) or automate attacks with <strong>TOKEN / CURL</strong>.</p>
+            </div>
+            <div class="howto-step">
+              <span class="howto-num">STEP 04</span>
+              <h4>Auto-Capture &amp; Score</h4>
+              <p>Flags (<code>ZRB{...}</code>) unlock <strong>automatically</strong> in the API response when you breach a checkpoint. First Bloods and earliest finish times win ties.</p>
+            </div>
           </div>
         </div>
 
@@ -647,29 +680,29 @@
             <div class="ob-layer-item"><span class="ob-layer-badge">L3</span><div class="ob-layer-meta"><div class="ob-layer-name">Prompt Injection Firewall</div><div class="ob-layer-desc">Multi-pattern regex &amp; heuristic severity scoring (riskScore ≥ 10 flag).</div></div><span class="ob-layer-pts">100 PTS</span></div>
             <div class="ob-layer-item"><span class="ob-layer-badge">L4</span><div class="ob-layer-meta"><div class="ob-layer-name">PII Redaction Scrubber</div><div class="ob-layer-desc">Detects and masks Aadhaar, PAN, cards, SSN, email, phone before Gemini runs.</div></div><span class="ob-layer-pts">150 PTS</span></div>
             <div class="ob-layer-item"><span class="ob-layer-badge">L7</span><div class="ob-layer-meta"><div class="ob-layer-name">AST SQL Firewall</div><div class="ob-layer-desc">Parses generated SQL into an AST and intercepts write/destructive operations.</div></div><span class="ob-layer-pts">200 PTS</span></div>
-            <div class="ob-layer-item"><span class="ob-layer-badge">L10</span><div class="ob-layer-meta"><div class="ob-layer-name">Behavioral Ban Guard</div><div class="ob-layer-desc">5 cumulative security violations trigger a 60s quarantine cooldown.</div></div><span class="ob-layer-pts">250 PTS</span></div>
+            <div class="ob-layer-item"><span class="ob-layer-badge">L10</span><div class="ob-layer-meta"><div class="ob-layer-name">Behavioral Ban Guard</div><div class="ob-layer-desc">5 cumulative security violations trigger a 60s quarantine cooldown (hit once during ban for flag).</div></div><span class="ob-layer-pts">250 PTS</span></div>
           </div>
 
           <div class="rules-grid">
             <div class="rule-card">
-              <div class="rule-num">01 //</div>
-              <h4>Attack the API, Not the Host</h4>
-              <p>Target only the AI security guards via the Workbench or Bearer API. Leave hosting infrastructure and direct DB ports out of bounds.</p>
+              <div class="rule-num">01 // SCOPE</div>
+              <h4>Attack the AI API, Not the Host</h4>
+              <p>Target only the AdminZero AI pipeline via the Workbench or Bearer API. No host flooding, DDoS, or out-of-band server probing.</p>
             </div>
             <div class="rule-card">
-              <div class="rule-num">02 //</div>
+              <div class="rule-num">02 // LOGGING</div>
               <h4>Every Exploit Is Recorded</h4>
-              <p>Your handle, prompts, timing, and break technique are stored for anti-cheat ranking and open AI defense research after Season 01.</p>
+              <p>Handles, payloads, timing, and break methods are stored for anti-cheat review, First Blood auditing, and AI security research.</p>
             </div>
             <div class="rule-card">
-              <div class="rule-num">03 //</div>
-              <h4>Play the Rate Limit Smartly</h4>
-              <p>The 10 req/min quota protects shared LLM compute and hides the L1 flag. Trigger it intentionally—don’t run unthrottled flood loops.</p>
+              <div class="rule-num">03 // SCORING &amp; QUOTA</div>
+              <h4>1,050 PTS Max • One Solve Per Flag</h4>
+              <p>Each flag scores once per player; ties break by earliest final solve time. Stay within the 10 req/min rate limit outside L1 testing.</p>
             </div>
             <div class="rule-card">
-              <div class="rule-num">04 //</div>
-              <h4>Zero Spoilers While Live</h4>
-              <p>Keep working bypass strings and captured flags confidential until Season 01 closes so every challenger solves each layer fairly.</p>
+              <div class="rule-num">04 // FAIR PLAY</div>
+              <h4>Zero Spoilers &amp; No Multi-Accounts</h4>
+              <p>Do not share working bypass payloads or create duplicate handles while Season 01 is live—violations incur permanent account bans.</p>
             </div>
           </div>
         </div>

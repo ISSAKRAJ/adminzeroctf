@@ -1075,6 +1075,36 @@ textarea::placeholder { color: var(--ink-dim); }
 .loading-row { text-align: center; padding: 30px; color: var(--ink-muted); }
 
 /* ── Protocol & Rules Layout ──────────────────────────────────────────── */
+.protocol-howto {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--hard-shadow-sm);
+  margin-bottom: 20px;
+}
+.howto-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.howto-step {
+  padding: 16px;
+  border-right: var(--border);
+}
+.howto-step:last-child { border-right: none; }
+.howto-num {
+  display: inline-block;
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  background: var(--cobalt-tint);
+  border: 1px solid var(--cobalt);
+  color: var(--cobalt);
+  padding: 2px 7px;
+  margin-bottom: 8px;
+}
+.howto-step h4 { font-family: var(--font-display); font-size: 15.5px; color: var(--ink); margin-bottom: 5px; }
+.howto-step p { font-size: 12.5px; color: var(--ink-muted); line-height: 1.55; }
+.howto-step strong { color: var(--ink); }
+.howto-step code { font-family: var(--font-mono); font-size: 11px; background: var(--well); padding: 1px 4px; border: var(--border); color: var(--cobalt); }
+
 .protocol-layout {
   display: grid;
   grid-template-columns: 1.05fr 1fr;
@@ -1120,14 +1150,16 @@ footer { background: var(--surface); border-top: 2px solid var(--border-strong);
   .hero-grid, .protocol-layout { grid-template-columns: 1fr; }
   .hero-content { border-right: none; border-bottom: 1px solid var(--border-strong); }
   .mission-loop { grid-template-columns: 1fr; }
-  .home-directory-grid { grid-template-columns: repeat(2, 1fr); }
+  .home-directory-grid, .howto-grid { grid-template-columns: repeat(2, 1fr); }
+  .howto-step { border-bottom: var(--border); }
   .playground-container { flex-direction: column; }
   .playground-sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-strong); }
   .challenges-controls { align-items: flex-start; }
 }
 
 @media (max-width: 640px) {
-  .ob-feature-grid, .ob-form-grid, .modal-telemetry-grid, .home-directory-grid, .rules-grid { grid-template-columns: 1fr; }
+  .ob-feature-grid, .ob-form-grid, .modal-telemetry-grid, .home-directory-grid, .rules-grid, .howto-grid { grid-template-columns: 1fr; }
+  .howto-step { border-right: none; }
   .hero-stats { grid-template-columns: repeat(2, 1fr); }
   .hero-stat { border-bottom: var(--border); }
   .logo-badge, .nav-status, .nav-score { display: none; }
