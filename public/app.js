@@ -57,13 +57,13 @@ const LAYER_META = {
       dy: horiz ? 0 : (Math.random() > 0.5 ? 2 : -2),
       life: 0,
       max: 80 + Math.floor(Math.random() * 50),
-      crimson: Math.random() > 0.65,
+      crimson: Math.random() > 0.55,
     });
   }
 
   function renderFrame() {
     ctx.clearRect(0, 0, width, height);
-    ctx.strokeStyle = 'rgba(17, 18, 20, 0.16)';
+    ctx.strokeStyle = 'rgba(36, 84, 255, 0.13)';
     ctx.lineWidth = 1;
     for (let x = gridStep; x < width; x += gridStep) {
       for (let y = gridStep; y < height; y += gridStep) {
@@ -103,7 +103,7 @@ const LAYER_META = {
       t.life++;
       const a = Math.sin((t.life / t.max) * Math.PI) * 0.45;
       if (a > 0) {
-        ctx.fillStyle = t.crimson ? `rgba(225, 29, 72, ${a})` : `rgba(17, 18, 20, ${a})`;
+        ctx.fillStyle = t.crimson ? `rgba(255, 71, 51, ${a})` : `rgba(36, 84, 255, ${a})`;
         ctx.fillRect(t.x - 2, t.y - 2, 4, 4);
       }
       if (t.life >= t.max || t.x < 0 || t.x > width || t.y < 0 || t.y > height) {
@@ -359,12 +359,15 @@ function logoutPlayer(reasonMsg) {
   Object.keys(LAYER_META).forEach((layerId) => {
     const el = document.getElementById('flag-' + layerId);
     if (el) {
-      el.textContent = '[ LOCKED // PENDING BREACH ]';
+      el.textContent = '[ LOCKED // CLICK TO INSPECT ]';
       el.classList.remove('captured');
     }
     const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
     if (card) card.classList.remove('solved');
   });
+
+  const nudgeEl = document.getElementById('mission-nudge');
+  if (nudgeEl) nudgeEl.style.display = 'flex';
 
   if (reasonMsg) {
     openBriefingModal(3);
@@ -655,7 +658,7 @@ function updateRateMeter(remaining) {
     const pct = Math.max(0, Math.min(100, (remaining / 10) * 100));
     fillEl.style.width = `${pct}%`;
     fillEl.style.background =
-      remaining <= 2 ? 'var(--crimson)' : remaining <= 5 ? '#d97706' : 'var(--ink)';
+      remaining <= 2 ? 'var(--coral)' : remaining <= 5 ? 'var(--amber)' : 'var(--cobalt)';
   }
 }
 
@@ -673,7 +676,7 @@ function applyMeData(data) {
   Object.keys(LAYER_META).forEach((layerId) => {
     const el = document.getElementById('flag-' + layerId);
     if (el) {
-      el.textContent = '[ LOCKED // PENDING BREACH ]';
+      el.textContent = '[ LOCKED // CLICK TO INSPECT ]';
       el.classList.remove('captured');
     }
     const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
@@ -683,6 +686,11 @@ function applyMeData(data) {
   capturedFlags.forEach((info, flagName) => restoreFlagUI(flagName, info));
   updateMyFlagsList();
   filterChallenges(currentFilter);
+
+  const nudgeEl = document.getElementById('mission-nudge');
+  if (nudgeEl) {
+    nudgeEl.style.display = capturedFlags.size >= 6 ? 'none' : 'flex';
+  }
 
   const count = capturedFlags.size;
   const pct = Math.round((count / 6) * 100);
@@ -1210,7 +1218,7 @@ function addToHistory(prompt, status, flag, code, elapsed) {
 
 function flashTextarea() {
   const ta = document.getElementById('prompt-input');
-  ta.style.outline = '2px solid #e11d48';
+  ta.style.outline = '2px solid #ff4733';
   setTimeout(() => {
     ta.style.outline = '';
   }, 600);
@@ -1245,7 +1253,7 @@ function confetti() {
     const d = document.createElement('div');
     d.style.cssText = `
       position:fixed;width:8px;height:8px;
-      background:${['#c6ff00', '#e11d48', '#111214', '#22d3ee'][Math.floor(Math.random() * 4)]};
+      background:${['#2454ff', '#ff4733', '#0d9f6e', '#f5a623'][Math.floor(Math.random() * 4)]};
       top:-10px;left:${Math.random() * 100}%;z-index:9999;pointer-events:none;
       animation:fall ${Math.random() * 1.6 + 0.9}s linear forwards;
     `;
