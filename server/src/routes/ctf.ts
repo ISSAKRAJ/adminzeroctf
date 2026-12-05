@@ -1,3 +1,4 @@
+import { EventEmitter } from 'events';
 import { Router, Request, Response, NextFunction } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { pool, executeReadOnlyQuery } from '../lib/db.js';
@@ -24,6 +25,20 @@ import {
 } from '../lib/guards/behavioral.js';
 
 export const ctfRouter = Router();
+
+const adminStreamBus = new EventEmitter();
+adminStreamBus.setMaxListeners(100);
+
+function emitAdminEvent(
+  type: 'attempt' | 'flag_solve' | 'auth' | 'moderation',
+  payload: Record<string, unknown>
+): void {
+  adminStreamBus.emit('event', {
+    type,
+    timestamp: new Date().toISOString(),
+    payload,
+  });
+}
 
 // ─── Server-Only CTF Flag Definitions ────────────────────────────────────────
 const FLAGS: Record<string, string> = {
@@ -317,7 +332,31 @@ async function logAttempt(a: AttemptLog): Promise<number | null> {
         a.risk_score,
       ]
     );
-    return res.rows[0]?.id ?? null;
+    const attemptId = res.rows[0]?.id ?? null;
+    emitAdminEvent('attempt', {
+      id: attemptId,
+      created_at: new Date().toISOString(),
+      ip: a.ip,
+      handle: a.handle,
+      user_agent: a.user_agent.substring(0, 400),
+      prompt: a.prompt.substring(0, 2000),
+      normalized_prompt: a.normalized_prompt.substring(0, 2000),
+      sanitized_prompt: a.sanitized_prompt.substring(0, 2000),
+      generated_sql: a.generated_sql.substring(0, 2000),
+      http_status: a.http_status,
+      layer_reached: a.layer_reached,
+      layer_blocked: a.layer_blocked || 'none',
+      outcome: a.outcome,
+      flag_captured: a.flag_captured,
+      bypass_technique: a.bypass_technique,
+      threat_types: a.threat_types || [],
+      pii_detected: a.pii_detected,
+      pii_types: a.pii_types || [],
+      risk_score: a.risk_score,
+      execution_ms: a.execution_ms,
+      bypass_success: a.bypass_success,
+    });
+    return attemptId;
   } catch (err: any) {
     console.error('[ZeroBreak CTF] Log write failed:', err.message);
     return null;
@@ -391,6 +430,18 @@ async function recordFlagSolve(params: {
     }
 
     await client.query('COMMIT');
+    if (newlySolved) {
+      emitAdminEvent('flag_solve', {
+        handle: params.handle,
+        flag_name: params.flagName,
+        points,
+        is_first_blood: isFirstBlood,
+        break_method: params.breakMethod,
+        winning_prompt: params.winningPrompt.substring(0, 500),
+        winning_sql: params.winningSql.substring(0, 500),
+        solved_at: new Date().toISOString(),
+      });
+    }
     return { newlySolved, isFirstBlood };
   } catch (err: any) {
     try {
@@ -429,6 +480,15 @@ async function logAuthEvent(params: {
         params.failureReason || null,
       ]
     );
+    emitAdminEvent('auth', {
+      handle: params.handle,
+      event_type: params.eventType,
+      ip: params.ip,
+      user_agent: params.userAgent.substring(0, 400),
+      success: params.success,
+      failure_reason: params.failureReason || null,
+      created_at: new Date().toISOString(),
+    });
   } catch (err: any) {
     console.error('[ZeroBreak Auth] Failed to write login event:', err.message);
   }
@@ -1555,6 +1615,7 @@ ctfRouter.get('/admin/dashboard', requireAdminAuth, async (_req, res) => {
           p.full_name,
           p.qualification,
           p.social_profile,
+          p.signup_ip,
           COALESCE(p.last_ip, p.ip) AS ip,
           p.all_ips,
           p.total_logins,
@@ -1594,7 +1655,7 @@ ctfRouter.get('/admin/dashboard', requireAdminAuth, async (_req, res) => {
         GROUP BY p.id, sol.flags_captured, sol.total_points, sol.first_bloods,
                  sol.flag_names, sol.flags, sol.break_methods
         ORDER BY total_points DESC, flags_captured DESC, total_attempts DESC, p.registered_at ASC
-        LIMIT 200
+        LIMIT 1000
       `),
 
       pool.query(`
@@ -1790,6 +1851,12 @@ ctfRouter.post('/admin/player/:handle/ban', requireAdminAuth, async (req, res) =
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Participant not found.' });
     }
+    emitAdminEvent('moderation', {
+      action,
+      handle: result.rows[0].handle,
+      is_banned: result.rows[0].is_banned,
+      ban_reason: result.rows[0].ban_reason ?? null,
+    });
     return res.json({ success: true, action, participant: result.rows[0] });
   } catch (err: any) {
     console.error('[ZeroBreak CTF Admin] Ban update error:', err.message);
@@ -1810,6 +1877,7 @@ ctfRouter.get('/admin/participants', requireAdminAuth, async (_req, res) => {
         COALESCE(sol.flags_captured, 0)::INT AS flags_captured,
         COALESCE(sol.total_points, 0)::INT AS total_points,
         COALESCE(sol.first_bloods, 0)::INT AS first_bloods,
+        COALESCE(sol.flag_names, '{}') AS flag_names,
         COALESCE(sol.captured_flags, '{}') AS captured_flags,
         COALESCE(sol.break_methods, '{}') AS break_methods,
         array_agg(DISTINCT a.user_agent) FILTER (WHERE a.user_agent IS NOT NULL) AS user_agents,
@@ -1822,19 +1890,129 @@ ctfRouter.get('/admin/participants', requireAdminAuth, async (_req, res) => {
           COUNT(*)::INT AS flags_captured,
           SUM(points)::INT AS total_points,
           COUNT(*) FILTER (WHERE is_first_blood)::INT AS first_bloods,
+          array_agg(flag_name ORDER BY solved_at ASC) AS flag_names,
           array_agg(flag_value ORDER BY solved_at ASC) AS captured_flags,
           array_agg(break_method ORDER BY solved_at ASC) AS break_methods
         FROM ctf_flag_solves
         GROUP BY handle
       ) sol ON sol.handle = p.handle
       GROUP BY p.id, sol.flags_captured, sol.total_points, sol.first_bloods,
-               sol.captured_flags, sol.break_methods
+               sol.flag_names, sol.captured_flags, sol.break_methods
       ORDER BY total_points DESC, flags_captured DESC, p.registered_at ASC
     `);
     return res.json({ participants: result.rows, total: result.rows.length });
   } catch (err: any) {
     console.error('[ZeroBreak CTF Admin] /participants error:', err.message);
     return res.status(500).json({ error: 'Failed to load participants.' });
+  }
+});
+
+// ─── ADMIN: GET /api/ctf/admin/stream — Real-Time SSE Event Feed ───────────
+ctfRouter.get('/admin/stream', requireAdminAuth, (req: Request, res: Response) => {
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof (res as any).flushHeaders === 'function') {
+    (res as any).flushHeaders();
+  }
+
+  const sendFrame = (eventName: string, data: unknown) => {
+    res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+  };
+
+  sendFrame('connected', { ok: true, time: new Date().toISOString() });
+
+  const onBusEvent = (evt: { type: string; timestamp: string; payload: Record<string, unknown> }) => {
+    sendFrame(evt.type, evt);
+  };
+
+  adminStreamBus.on('event', onBusEvent);
+  const keepalive = setInterval(() => {
+    res.write(`: keepalive ${Date.now()}\n\n`);
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(keepalive);
+    adminStreamBus.off('event', onBusEvent);
+  });
+});
+
+// ─── ADMIN: GET /api/ctf/admin/attempts — Flexible Query Search & History ───
+ctfRouter.get('/admin/attempts', requireAdminAuth, async (req: Request, res: Response) => {
+  try {
+    const rawLimit = Number(req.query.limit || 250);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(Math.trunc(rawLimit), 1), 1000) : 250;
+    const rawOffset = Number(req.query.offset || 0);
+    const offset = Number.isFinite(rawOffset) ? Math.min(Math.max(Math.trunc(rawOffset), 0), 50000) : 0;
+
+    const conditions: string[] = [];
+    const values: unknown[] = [];
+    const pushParam = (val: unknown) => {
+      values.push(val);
+      return `$${values.length}`;
+    };
+
+    const layer = typeof req.query.layer === 'string' ? req.query.layer.trim() : '';
+    if (layer) conditions.push(`layer_blocked = ${pushParam(layer)}`);
+
+    const outcome = typeof req.query.outcome === 'string' ? req.query.outcome.trim() : '';
+    if (outcome) conditions.push(`outcome = ${pushParam(outcome)}`);
+
+    const status = Number(req.query.status);
+    if (req.query.status && Number.isFinite(status)) conditions.push(`http_status = ${pushParam(status)}`);
+
+    const handle = typeof req.query.handle === 'string' ? req.query.handle.trim() : '';
+    if (handle) conditions.push(`handle ILIKE ${pushParam(`%${handle}%`)}`);
+
+    if (String(req.query.pii_only) === 'true') conditions.push(`pii_detected = TRUE`);
+    if (String(req.query.bypass_only) === 'true') conditions.push(`bypass_success = TRUE`);
+
+    const since = typeof req.query.since === 'string' ? req.query.since.trim() : '';
+    if (since && !Number.isNaN(Date.parse(since))) {
+      conditions.push(`created_at > ${pushParam(new Date(since).toISOString())}`);
+    }
+
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    if (q) {
+      const p = pushParam(`%${q}%`);
+      conditions.push(
+        `(handle ILIKE ${p} OR ip ILIKE ${p} OR prompt ILIKE ${p} OR generated_sql ILIKE ${p} OR COALESCE(bypass_technique, '') ILIKE ${p})`
+      );
+    }
+
+    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const limitParam = pushParam(limit);
+    const offsetParam = pushParam(offset);
+
+    const [rowsRes, countRes] = await Promise.all([
+      pool.query(
+        `SELECT id, created_at, ip, handle, user_agent, prompt, normalized_prompt, sanitized_prompt,
+                generated_sql, http_status, layer_reached, layer_blocked, outcome, flag_captured,
+                bypass_technique, bypass_success, threat_types, pii_detected, pii_types,
+                features_used, risk_score, execution_ms
+         FROM ctf_attempts
+         ${whereSql}
+         ORDER BY created_at DESC
+         LIMIT ${limitParam} OFFSET ${offsetParam}`,
+        values
+      ),
+      pool.query(
+        `SELECT COUNT(*)::INT AS total FROM ctf_attempts ${whereSql}`,
+        values.slice(0, values.length - 2)
+      ),
+    ]);
+
+    return res.json({
+      attempts: rowsRes.rows,
+      total: countRes.rows[0]?.total ?? rowsRes.rows.length,
+      limit,
+      offset,
+    });
+  } catch (err: any) {
+    console.error('[ZeroBreak CTF Admin] /attempts error:', err.message);
+    return res.status(500).json({ error: 'Failed to load attempts.' });
   }
 });
 

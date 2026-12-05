@@ -84,6 +84,8 @@ app.get('/health', (_req, res) => {
       'GET  /api/ctf/flags',
       'GET  /api/ctf/leaderboard',
       'GET  /api/ctf/admin/dashboard         [X-Admin-Key required]',
+      'GET  /api/ctf/admin/stream            [X-Admin-Key required]',
+      'GET  /api/ctf/admin/attempts          [X-Admin-Key required]',
       'GET  /api/ctf/admin/participants      [X-Admin-Key required]',
       'GET  /api/ctf/admin/player/:handle    [X-Admin-Key required]',
       'POST /api/ctf/admin/player/:handle/ban [X-Admin-Key required]',

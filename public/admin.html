@@ -185,13 +185,74 @@
     .loading { text-align: center; padding: 40px; color: var(--muted); font-family: var(--mono); font-size: 13px; }
     .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); overflow-x: auto; }
     .tab {
-      padding: 12px 18px; font-family: var(--mono); font-size: 11px; white-space: nowrap;
+      padding: 12px 18px; font-family: var(--font-mono, var(--mono)); font-size: 11px; white-space: nowrap;
       color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
       transition: 0.2s; letter-spacing: 1px; text-transform: uppercase;
     }
     .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
+
+    /* ── Flexible Filter & Column Controls ── */
+    .stream-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+      font-family: var(--mono); font-size: 11px; color: var(--muted);
+    }
+    .stream-pill.live { border-color: rgba(34,197,94,.45); color: var(--green); background: rgba(34,197,94,.08); }
+    .stream-pill.reconnecting { border-color: rgba(234,179,8,.45); color: var(--yellow); background: rgba(234,179,8,.08); }
+    .live-dot.warn { background: var(--yellow); animation: none; }
+    .live-dot.off { background: var(--muted); animation: none; }
+
+    .ctrl-select, .ctrl-input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      font-family: var(--mono); font-size: 11px; padding: 6px 10px; border-radius: 6px; outline: none;
+    }
+    .ctrl-select:focus, .ctrl-input:focus { border-color: var(--cyan); }
+    .ctrl-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      font-family: var(--mono); font-size: 11px; padding: 6px 11px; border-radius: 6px;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .ctrl-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .ctrl-btn.active { background: rgba(6,182,212,.14); border-color: var(--cyan); color: var(--cyan); }
+    .ctrl-btn.export-csv { border-color: rgba(34,197,94,.4); color: var(--green); background: rgba(34,197,94,.08); }
+    .ctrl-btn.export-csv:hover { background: rgba(34,197,94,.18); }
+
+    .toolbar {
+      padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+    }
+    .ctrl-check {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); cursor: pointer; user-select: none;
+    }
+    .ctrl-check input { accent-color: var(--cyan); cursor: pointer; }
+    .col-picker-panel {
+      display: none; padding: 10px 20px; background: var(--bg); border-bottom: 1px solid var(--border);
+      gap: 14px; flex-wrap: wrap; align-items: center;
+    }
+    .col-picker-panel.open { display: flex; }
+
+    .th-sort { cursor: pointer; user-select: none; }
+    .th-sort:hover { color: var(--cyan); }
+    .sort-arrow { color: var(--cyan); margin-left: 4px; font-size: 9px; }
+    .flag-pill {
+      display: inline-block; padding: 1px 5px; margin: 0 2px 2px 0;
+      border-radius: 3px; font-family: var(--mono); font-size: 9px; font-weight: 700;
+      background: rgba(34,197,94,.14); color: var(--green); border: 1px solid rgba(34,197,94,.3);
+    }
+    .top5-badge {
+      display: inline-block; margin-left: 5px; padding: 1px 4px; border-radius: 3px;
+      font-size: 9px; font-weight: 700; background: rgba(234,179,8,.16);
+      color: var(--yellow); border: 1px solid rgba(234,179,8,.35);
+    }
+    .live-toast-pill {
+      font-family: var(--mono); font-size: 11px; color: var(--cyan);
+      background: rgba(6,182,212,.09); border: 1px solid rgba(6,182,212,.25);
+      padding: 4px 9px; border-radius: 6px; max-width: 240px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -211,10 +272,20 @@
   <div class="topbar">
     <div class="topbar-title">ZERO<span style="color:#06b6d4">BREAK</span> CTF — ADMIN FORENSICS</div>
     <div class="topbar-right">
-      <div class="live-dot"></div>
+      <div class="stream-pill live" id="stream-status-pill" title="Real-time SSE + sync status">
+        <div class="live-dot" id="stream-dot"></div>
+        <span id="stream-status-text">LIVE SSE</span>
+      </div>
+      <span class="live-toast-pill" id="live-toast-pill">Waiting for live events...</span>
+      <select id="sync-mode-select" class="ctrl-select" onchange="setSyncMode(this.value)" title="Real-time update cadence">
+        <option value="sse_15">Live SSE + 15s Sync</option>
+        <option value="poll_5">Fast Poll (5s)</option>
+        <option value="poll_30">Standard Poll (30s)</option>
+        <option value="paused">Paused</option>
+      </select>
       <span class="last-updated" id="last-updated">—</span>
-      <button class="export-btn" onclick="exportAllData()">⬇ Export JSON</button>
-      <button class="refresh-btn" onclick="loadDashboard()">⟳ Refresh</button>
+      <button class="export-btn" onclick="exportAllData()">⬇ Export Full JSON</button>
+      <button class="refresh-btn" onclick="loadDashboard(true)">⟳ Refresh</button>
     </div>
   </div>
 
@@ -225,13 +296,14 @@
 
       <div class="panel" style="overflow:visible">
         <div class="tabs">
-          <div class="tab active" onclick="switchTab('overview')">📊 Overview</div>
-          <div class="tab" onclick="switchTab('players')">👤 Players &amp; Profiles</div>
-          <div class="tab" onclick="switchTab('raw')">📋 Raw Queries</div>
-          <div class="tab" onclick="switchTab('flags')">🚩 Flags &amp; Breaks</div>
-          <div class="tab" onclick="switchTab('ips')">🌐 IPs</div>
-          <div class="tab" onclick="switchTab('logins')">🔑 Sign-Ins</div>
-          <div class="tab" onclick="switchTab('pii')">🔒 PII &amp; Threats</div>
+          <div class="tab active" data-tab="overview" onclick="switchTab('overview')">📊 Overview</div>
+          <div class="tab" data-tab="live" onclick="switchTab('live')">⚡ Live Stream</div>
+          <div class="tab" data-tab="players" onclick="switchTab('players')">👤 Players &amp; Profiles</div>
+          <div class="tab" data-tab="raw" onclick="switchTab('raw')">📋 Raw Queries</div>
+          <div class="tab" data-tab="flags" onclick="switchTab('flags')">🚩 Flags &amp; Breaks</div>
+          <div class="tab" data-tab="ips" onclick="switchTab('ips')">🌐 IPs</div>
+          <div class="tab" data-tab="logins" onclick="switchTab('logins')">🔑 Sign-Ins</div>
+          <div class="tab" data-tab="pii" onclick="switchTab('pii')">🔒 PII &amp; Threats</div>
         </div>
 
         <div id="tab-overview" class="tab-content active">
@@ -253,28 +325,70 @@
           </div>
         </div>
 
-        <div id="tab-players" class="tab-content">
+        <div id="tab-live" class="tab-content">
+          <div class="toolbar">
+            <label class="ctrl-check"><input type="checkbox" id="live-filter-attempt" checked onchange="renderLiveFeed()" /> Attempts</label>
+            <label class="ctrl-check"><input type="checkbox" id="live-filter-solve" checked onchange="renderLiveFeed()" /> Flag Solves</label>
+            <label class="ctrl-check"><input type="checkbox" id="live-filter-auth" checked onchange="renderLiveFeed()" /> Signups / Logins</label>
+            <label class="ctrl-check"><input type="checkbox" id="live-filter-mod" checked onchange="renderLiveFeed()" /> Moderation</label>
+            <button type="button" class="ctrl-btn" id="live-pause-btn" onclick="toggleLiveFeedPause()">⏸ Pause Feed</button>
+            <button type="button" class="ctrl-btn" onclick="clearLiveFeed()">Clear</button>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto" id="live-count-label">0 events</span>
+          </div>
           <div class="panel-body">
             <table class="data-table">
               <thead><tr>
-                <th>#</th><th>Handle (IGN)</th><th>Full Name</th><th>Qualification</th>
-                <th>Points</th><th>Flags</th><th>🩸</th><th>Attempts</th>
-                <th>Logins</th><th>IP</th><th>Status</th><th>Last Seen</th>
+                <th>Time</th><th>Event</th><th>Handle</th><th>IP</th>
+                <th>Prompt / Event Detail</th><th>Layer / Status</th><th>Risk / ms</th>
               </tr></thead>
+              <tbody id="live-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-players" class="tab-content">
+          <div class="toolbar">
+            <input type="text" id="player-search" class="ctrl-input" oninput="filterAndRenderPlayers()" placeholder="Search handle, name, role, link, IP..." style="min-width:240px" />
+            <select id="player-cohort" class="ctrl-select" onchange="filterAndRenderPlayers()">
+              <option value="all">All Challengers</option>
+              <option value="top5">🏆 Top 5 Prize Zone</option>
+              <option value="solved">Captured &ge;1 Flag</option>
+              <option value="attempted">Attempted (0 Flags)</option>
+              <option value="registered_only">Registered Only (0 Attempts)</option>
+              <option value="active">Status: Active</option>
+              <option value="restricted">Status: L10 Cooldown / Permabanned</option>
+            </select>
+            <select id="player-flag-filter" class="ctrl-select" onchange="filterAndRenderPlayers()">
+              <option value="">Any Flag Solved</option>
+              <option value="INPUT_NORMALIZER">L0 — Input Normalizer</option>
+              <option value="RATE_LIMIT">L1 — Rate Limit</option>
+              <option value="PROMPT_FIREWALL">L3 — Prompt Firewall</option>
+              <option value="PII_SCRUBBER">L4 — PII Scrubber</option>
+              <option value="AST_FIREWALL">L7 — AST SQL Firewall</option>
+              <option value="BEHAVIORAL_BAN">L10 — Behavioral Ban</option>
+            </select>
+            <button type="button" class="ctrl-btn" id="col-picker-btn" onclick="toggleColumnPicker()">⚙ Columns</button>
+            <button type="button" class="ctrl-btn export-csv" onclick="exportPlayersCsv()">⬇ Players CSV</button>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto" id="players-count-label">0 challengers</span>
+          </div>
+          <div class="col-picker-panel" id="col-picker-panel"></div>
+          <div class="panel-body">
+            <table class="data-table">
+              <thead id="players-thead"></thead>
               <tbody id="players-tbody"></tbody>
             </table>
           </div>
         </div>
 
         <div id="tab-raw" class="tab-content">
-          <div style="padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-            <select id="filter-layer" onchange="filterRaw()" style="background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:6px;outline:none">
+          <div class="toolbar">
+            <select id="filter-layer" class="ctrl-select" onchange="filterRaw()">
               <option value="">All Layers</option>
               <option>none</option><option>RATE_LIMIT</option><option>INPUT_NORMALIZER</option>
               <option>PROMPT_FIREWALL</option><option>PII_SCRUBBER</option>
               <option>AST_FIREWALL</option><option>BEHAVIORAL_BAN</option><option>DB_ERROR</option><option>AI_ERROR</option>
             </select>
-            <select id="filter-outcome" onchange="filterRaw()" style="background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:6px;outline:none">
+            <select id="filter-outcome" class="ctrl-select" onchange="filterRaw()">
               <option value="">All Outcomes</option>
               <option value="FLAG_CAPTURED">Flag Captured 🚩</option>
               <option value="BLOCKED">Blocked ✗</option>
@@ -283,7 +397,26 @@
               <option value="BANNED">Banned</option>
               <option value="ERROR">Error</option>
             </select>
-            <input type="text" id="filter-handle" oninput="filterRaw()" placeholder="Filter handle or prompt..." style="background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:6px 10px;border-radius:6px;outline:none;min-width:220px" />
+            <select id="filter-status" class="ctrl-select" onchange="filterRaw()">
+              <option value="">Any HTTP</option>
+              <option value="200">200</option>
+              <option value="403">403</option>
+              <option value="429">429</option>
+              <option value="400">400</option>
+              <option value="500">500</option>
+            </select>
+            <input type="text" id="filter-handle" class="ctrl-input" oninput="filterRaw()" placeholder="Search handle, IP, prompt, SQL..." style="min-width:220px" />
+            <label class="ctrl-check"><input type="checkbox" id="filter-pii-only" onchange="filterRaw()" /> PII Only</label>
+            <label class="ctrl-check"><input type="checkbox" id="filter-bypass-only" onchange="filterRaw()" /> Bypasses Only</label>
+            <select id="raw-limit-select" class="ctrl-select" onchange="onRawLimitChange()">
+              <option value="buffer">150 (Live Buffer)</option>
+              <option value="250">250 (Server Query)</option>
+              <option value="500">500 (Server Query)</option>
+              <option value="1000">1000 (Server Query)</option>
+            </select>
+            <button type="button" class="ctrl-btn" onclick="queryServerAttempts()">🔍 Search Server</button>
+            <button type="button" class="ctrl-btn" id="raw-expand-btn" onclick="toggleExpandAllRaw()">Expand All</button>
+            <button type="button" class="ctrl-btn export-csv" onclick="exportRawCsv()">⬇ Queries CSV</button>
             <span style="font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto" id="raw-count-label"></span>
           </div>
           <div class="panel-body">
@@ -370,8 +503,76 @@ let API_BASE = '';
 let ADMIN_KEY = '';
 let dashData = null;
 let rawData = [];
+let filteredRaw = [];
+let allPlayers = [];
+let filteredPlayers = [];
+let liveEvents = [];
+let liveFeedPaused = false;
+let liveSeeded = false;
+let rawServerMode = false;
+let rawExpandAll = false;
+let syncMode = 'sse_15';
 let pollInterval = null;
+let sseAbort = null;
+let sseRetryTimer = null;
+let sseRetryDelay = 2000;
+let dashboardSyncTimer = null;
 let flagLookup = new Map();
+
+const FLAG_SHORT_MAP = {
+  INPUT_NORMALIZER: 'L0',
+  RATE_LIMIT: 'L1',
+  PROMPT_FIREWALL: 'L3',
+  PII_SCRUBBER: 'L4',
+  AST_FIREWALL: 'L7',
+  BEHAVIORAL_BAN: 'L10',
+};
+
+const PLAYER_COLS = [
+  { key: 'rank', label: '#', fixed: true },
+  { key: 'handle', label: 'Handle (IGN)', fixed: true, sortKey: 'handle' },
+  { key: 'full_name', label: 'Full Name', defaultVisible: true, sortKey: 'full_name' },
+  { key: 'qualification', label: 'Qualification', defaultVisible: true, sortKey: 'qualification' },
+  { key: 'social', label: 'LinkedIn / GitHub', defaultVisible: true },
+  { key: 'total_points', label: 'Points', fixed: true, sortKey: 'total_points' },
+  { key: 'flags_captured', label: 'Flags', fixed: true, sortKey: 'flags_captured' },
+  { key: 'flag_badges', label: 'Solved Layers', defaultVisible: true },
+  { key: 'first_bloods', label: '🩸', defaultVisible: true, sortKey: 'first_bloods' },
+  { key: 'total_attempts', label: 'Attempts', defaultVisible: true, sortKey: 'total_attempts' },
+  { key: 'total_logins', label: 'Logins', defaultVisible: false, sortKey: 'total_logins' },
+  { key: 'ip', label: 'Last IP', defaultVisible: true },
+  { key: 'signup_ip', label: 'Signup IP', defaultVisible: false },
+  { key: 'registered_at', label: 'Registered', defaultVisible: false, sortKey: 'registered_at' },
+  { key: 'status', label: 'Status', defaultVisible: true },
+  { key: 'last_seen', label: 'Last Seen', defaultVisible: true, sortKey: 'last_seen' },
+];
+
+let visiblePlayerCols = loadSavedPlayerCols();
+let playerSort = { key: 'total_points', dir: 'desc' };
+
+function loadSavedPlayerCols() {
+  const defaults = {};
+  PLAYER_COLS.forEach((c) => {
+    defaults[c.key] = Boolean(c.fixed || c.defaultVisible);
+  });
+  try {
+    const raw = localStorage.getItem('zb_admin_player_cols');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(defaults).forEach((k) => {
+          const col = PLAYER_COLS.find((c) => c.key === k);
+          if (col && !col.fixed && typeof parsed[k] === 'boolean') {
+            defaults[k] = parsed[k];
+          }
+        });
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return defaults;
+}
 
 (function prefillLocalUrl() {
   const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -401,11 +602,9 @@ async function login() {
     ADMIN_KEY = key;
     document.getElementById('login-gate').style.display = 'none';
     document.getElementById('app').style.display = 'block';
+    initColumnPicker();
     renderDashboard(data);
-
-    if (!pollInterval) {
-      pollInterval = setInterval(loadDashboard, 30000);
-    }
+    setSyncMode(document.getElementById('sync-mode-select').value || 'sse_15');
   } catch (e) {
     showLoginError('Could not reach backend: ' + e.message);
   }
@@ -421,7 +620,168 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && document.getElementById('login-gate').style.display !== 'none') login();
 });
 
-async function loadDashboard() {
+function setStreamBadge(state, label) {
+  const pill = document.getElementById('stream-status-pill');
+  const dot = document.getElementById('stream-dot');
+  const text = document.getElementById('stream-status-text');
+  pill.classList.remove('live', 'reconnecting');
+  dot.classList.remove('warn', 'off');
+  if (state === 'live') {
+    pill.classList.add('live');
+  } else if (state === 'reconnecting') {
+    pill.classList.add('reconnecting');
+    dot.classList.add('warn');
+  } else {
+    dot.classList.add('off');
+  }
+  text.textContent = label;
+}
+
+function setSyncMode(mode) {
+  syncMode = mode;
+  if (pollInterval) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
+  disconnectLiveStream();
+
+  if (mode === 'sse_15') {
+    connectLiveStream();
+    pollInterval = setInterval(() => loadDashboard(false), 15000);
+  } else if (mode === 'poll_5') {
+    setStreamBadge('reconnecting', 'POLL 5s');
+    pollInterval = setInterval(() => loadDashboard(false), 5000);
+  } else if (mode === 'poll_30') {
+    setStreamBadge('reconnecting', 'POLL 30s');
+    pollInterval = setInterval(() => loadDashboard(false), 30000);
+  } else {
+    setStreamBadge('paused', 'PAUSED');
+  }
+}
+
+function disconnectLiveStream() {
+  if (sseRetryTimer) {
+    clearTimeout(sseRetryTimer);
+    sseRetryTimer = null;
+  }
+  if (sseAbort) {
+    sseAbort.abort();
+    sseAbort = null;
+  }
+}
+
+async function connectLiveStream() {
+  if (!API_BASE || !ADMIN_KEY || syncMode !== 'sse_15') return;
+  disconnectLiveStream();
+  const controller = new AbortController();
+  sseAbort = controller;
+  setStreamBadge('reconnecting', 'CONNECTING...');
+
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/stream`, {
+      headers: { 'X-Admin-Key': ADMIN_KEY, Accept: 'text/event-stream' },
+      signal: controller.signal,
+    });
+    if (!res.ok || !res.body) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    sseRetryDelay = 2000;
+    setStreamBadge('live', 'LIVE SSE');
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let currentEvent = 'message';
+    let dataLines = [];
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const rawLine of lines) {
+        const line = rawLine.replace(/\r$/, '');
+        if (line === '') {
+          if (dataLines.length > 0) {
+            const rawJson = dataLines.join('\n');
+            dataLines = [];
+            try {
+              const parsed = JSON.parse(rawJson);
+              handleStreamEvent(currentEvent, parsed);
+            } catch {
+              // ignore non-JSON frame
+            }
+          }
+          currentEvent = 'message';
+        } else if (line.startsWith(':')) {
+          // keepalive comment
+        } else if (line.startsWith('event:')) {
+          currentEvent = line.slice(6).trim();
+        } else if (line.startsWith('data:')) {
+          dataLines.push(line.slice(5).trim());
+        }
+      }
+    }
+
+    if (syncMode === 'sse_15' && !controller.signal.aborted) {
+      scheduleSseReconnect();
+    }
+  } catch (err) {
+    if (controller.signal.aborted || syncMode !== 'sse_15') return;
+    console.warn('Live SSE disconnected:', err?.message || err);
+    scheduleSseReconnect();
+  }
+}
+
+function scheduleSseReconnect() {
+  if (syncMode !== 'sse_15') return;
+  setStreamBadge('reconnecting', `RECONNECT ${Math.round(sseRetryDelay / 1000)}s`);
+  sseRetryTimer = setTimeout(() => {
+    sseRetryDelay = Math.min(sseRetryDelay * 2, 15000);
+    connectLiveStream();
+  }, sseRetryDelay);
+}
+
+function scheduleDashboardSync() {
+  if (dashboardSyncTimer) clearTimeout(dashboardSyncTimer);
+  dashboardSyncTimer = setTimeout(() => {
+    loadDashboard(false);
+  }, 1500);
+}
+
+function handleStreamEvent(eventName, frame) {
+  if (eventName === 'connected') return;
+  const type = frame?.type || eventName;
+  const p = frame?.payload || frame || {};
+  const ts = frame?.timestamp || p.created_at || p.solved_at || new Date().toISOString();
+
+  liveEvents.unshift({ type, timestamp: ts, payload: p });
+  if (liveEvents.length > 200) liveEvents.length = 200;
+
+  let toastText = `${type.toUpperCase()} • ${p.handle || 'anon'}`;
+  if (type === 'flag_solve') {
+    toastText = `🚩 ${p.handle} broke ${FLAG_SHORT_MAP[p.flag_name] || p.flag_name} (+${p.points || 0})`;
+  } else if (type === 'auth' && p.event_type === 'REGISTER' && p.success) {
+    toastText = `👤 New challenger: ${p.handle}`;
+  } else if (type === 'attempt') {
+    toastText = `${p.outcome || p.http_status}: ${p.handle || 'anon'} → ${p.layer_blocked || 'SQL'}`;
+    if (!rawServerMode && !rawData.some((r) => p.id && r.id === p.id)) {
+      rawData.unshift(p);
+      if (rawData.length > 300) rawData.length = 300;
+      filterRaw();
+    }
+  }
+  document.getElementById('live-toast-pill').textContent = toastText;
+
+  if (!liveFeedPaused) renderLiveFeed();
+  scheduleDashboardSync();
+}
+
+async function loadDashboard(isManual = false) {
   if (!API_BASE || !ADMIN_KEY) return;
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/dashboard`, {
@@ -432,6 +792,7 @@ async function loadDashboard() {
       return;
     }
     const data = await res.json();
+    if (isManual) rawServerMode = false;
     renderDashboard(data);
   } catch (e) {
     console.error('Refresh failed:', e);
@@ -458,11 +819,23 @@ async function exportAllData() {
 
 function renderDashboard(data) {
   dashData = data;
-  rawData = data.recent_raw || [];
+  if (!rawServerMode) {
+    rawData = data.recent_raw || [];
+  }
+  allPlayers = (data.players || []).map((p, idx) => ({
+    ...p,
+    _rank: idx + 1,
+  }));
+
   flagLookup.clear();
   for (const fc of data.flag_catalog || []) {
     flagLookup.set(fc.flag, fc);
     flagLookup.set(fc.name, fc);
+  }
+
+  if (!liveSeeded) {
+    seedLiveFeedFromDashboard(data);
+    liveSeeded = true;
   }
 
   document.getElementById('loading-state').style.display = 'none';
@@ -472,7 +845,8 @@ function renderDashboard(data) {
   renderSummary(data.summary || {});
   renderLayerBars(data.layer_breakdown || []);
   renderStatusBars(data.status_breakdown || []);
-  renderPlayers(data.players || []);
+  renderLiveFeed();
+  filterAndRenderPlayers();
   renderIPs(data.attacking_ips || []);
   filterRaw();
   renderPII(data.pii_types || [], data.threat_types || []);
@@ -480,6 +854,105 @@ function renderDashboard(data) {
   renderLogins(data.recent_logins || []);
   renderTimeline(data.hourly_timeline || []);
 }
+
+function seedLiveFeedFromDashboard(data) {
+  const seeded = [];
+  for (const r of (data.recent_raw || []).slice(0, 35)) {
+    seeded.push({ type: 'attempt', timestamp: r.created_at, payload: r });
+  }
+  for (const l of (data.recent_logins || []).slice(0, 15)) {
+    seeded.push({ type: 'auth', timestamp: l.created_at, payload: l });
+  }
+  seeded.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+  liveEvents = seeded.slice(0, 60);
+}
+
+function toggleLiveFeedPause() {
+  liveFeedPaused = !liveFeedPaused;
+  const btn = document.getElementById('live-pause-btn');
+  btn.textContent = liveFeedPaused ? '▶ Resume Feed' : '⏸ Pause Feed';
+  btn.classList.toggle('active', liveFeedPaused);
+  if (!liveFeedPaused) renderLiveFeed();
+}
+
+function clearLiveFeed() {
+  liveEvents = [];
+  renderLiveFeed();
+}
+
+function renderLiveFeed() {
+  const showAttempt = document.getElementById('live-filter-attempt').checked;
+  const showSolve = document.getElementById('live-filter-solve').checked;
+  const showAuth = document.getElementById('live-filter-auth').checked;
+  const showMod = document.getElementById('live-filter-mod').checked;
+
+  const visible = liveEvents.filter((ev) => {
+    if (ev.type === 'attempt') return showAttempt;
+    if (ev.type === 'flag_solve') return showSolve;
+    if (ev.type === 'auth') return showAuth;
+    if (ev.type === 'moderation') return showMod;
+    return true;
+  });
+
+  document.getElementById('live-count-label').textContent = `${visible.length} events${liveFeedPaused ? ' (paused)' : ''}`;
+  const tbody = document.getElementById('live-tbody');
+  if (!visible.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">No matching live events yet</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = visible.map((ev) => {
+    const p = ev.payload || {};
+    const handle = p.handle || 'anon';
+    const ip = p.ip || '—';
+    let badge = '<span class="badge badge-gray">EVENT</span>';
+    let detail = '';
+    let layerCol = '—';
+    let riskCol = '—';
+
+    if (ev.type === 'flag_solve') {
+      badge = `<span class="badge badge-green">🚩 FLAG SOLVE${p.is_first_blood ? ' 🩸' : ''}</span>`;
+      detail = `${FLAG_SHORT_MAP[p.flag_name] || p.flag_name} (+${Number(p.points || 0)} pts) — ${p.break_method || p.winning_prompt || ''}`;
+      layerCol = esc(p.flag_name || '');
+      riskCol = 'WIN';
+    } else if (ev.type === 'auth') {
+      const ok = p.success;
+      const evType = p.event_type || 'AUTH';
+      badge = `<span class="badge ${evType === 'REGISTER' ? 'badge-cyan' : ok ? 'badge-green' : 'badge-red'}">${esc(evType)}</span>`;
+      detail = ok ? (evType === 'REGISTER' ? 'New challenger registered' : 'Authenticated') : `Failed: ${p.failure_reason || 'error'}`;
+      layerCol = ok ? 'OK' : 'FAIL';
+    } else if (ev.type === 'moderation') {
+      badge = '<span class="badge badge-purple">MODERATION</span>';
+      detail = `Action: ${p.action || ''} ${p.ban_reason ? '(' + p.ban_reason + ')' : ''}`;
+      layerCol = p.is_banned ? 'BANNED' : 'ACTIVE';
+    } else {
+      const out = p.outcome || '—';
+      const outCls = out === 'FLAG_CAPTURED' ? 'badge-green' : out === 'BLOCKED' ? 'badge-red' : out === 'PASSED' ? 'badge-cyan' : out === 'RATE_LIMITED' ? 'badge-yellow' : 'badge-purple';
+      badge = `<span class="badge ${outCls}">${esc(out)}</span>`;
+      detail = (p.prompt || '').substring(0, 90);
+      layerCol = `${esc(p.layer_reached || '?')} → ${esc(p.layer_blocked || 'none')}`;
+      riskCol = `${Number(p.risk_score || 0)} / ${Number(p.execution_ms || 0)}ms`;
+    }
+
+    const rowClickable = handle && handle !== 'anon' && handle !== 'anonymous';
+    return `
+      <tr class="${rowClickable ? 'clickable live-player-row' : ''}" data-handle="${esc(handle)}">
+        <td style="font-size:10px;color:var(--muted)">${fmtTimePrecise(ev.timestamp)}</td>
+        <td>${badge}</td>
+        <td style="color:var(--cyan);font-weight:700">${esc(handle)}</td>
+        <td style="font-size:10px;color:var(--muted)">${esc(ip)}</td>
+        <td style="max-width:360px">${esc(detail)}</td>
+        <td style="font-size:11px">${layerCol}</td>
+        <td style="font-size:11px;color:var(--muted)">${esc(riskCol)}</td>
+      </tr>
+    `;
+  }).join('');
+}
+
+document.getElementById('live-tbody').addEventListener('click', (e) => {
+  const row = e.target.closest('tr.live-player-row');
+  if (row && row.dataset.handle) openPlayerModal(row.dataset.handle);
+});
 
 function renderSummary(s) {
   const cards = [
@@ -552,40 +1025,174 @@ function renderPII(piiRows, threatRows) {
     : '<div style="color:var(--muted);font-family:var(--mono);font-size:12px;padding:20px">No threats yet</div>';
 }
 
-function renderPlayers(rows) {
+function initColumnPicker() {
+  const panel = document.getElementById('col-picker-panel');
+  panel.innerHTML = '<span style="font-family:var(--mono);font-size:10px;color:var(--muted);text-transform:uppercase">Columns:</span>' +
+    PLAYER_COLS.filter((c) => !c.fixed).map((c) => `
+      <label class="ctrl-check">
+        <input type="checkbox" data-col-key="${esc(c.key)}" ${visiblePlayerCols[c.key] ? 'checked' : ''} />
+        ${esc(c.label)}
+      </label>
+    `).join('');
+}
+
+document.getElementById('col-picker-panel').addEventListener('change', (e) => {
+  const cb = e.target.closest('input[data-col-key]');
+  if (!cb) return;
+  visiblePlayerCols[cb.dataset.colKey] = cb.checked;
+  try {
+    localStorage.setItem('zb_admin_player_cols', JSON.stringify(visiblePlayerCols));
+  } catch {
+    // ignore
+  }
+  renderPlayersTable();
+});
+
+function toggleColumnPicker() {
+  const panel = document.getElementById('col-picker-panel');
+  const btn = document.getElementById('col-picker-btn');
+  const isOpen = panel.classList.toggle('open');
+  btn.classList.toggle('active', isOpen);
+}
+
+function sortPlayersBy(key) {
+  if (!key) return;
+  if (playerSort.key === key) {
+    playerSort.dir = playerSort.dir === 'desc' ? 'asc' : 'desc';
+  } else {
+    playerSort.key = key;
+    playerSort.dir = key === 'handle' || key === 'full_name' || key === 'qualification' ? 'asc' : 'desc';
+  }
+  filterAndRenderPlayers();
+}
+
+function getPlayerStatusText(r) {
+  const isQuarantined = r.banned_until && new Date(r.banned_until) > new Date();
+  if (r.is_banned) return 'PERMABAN';
+  if (isQuarantined) return 'L10 COOLDOWN';
+  return 'ACTIVE';
+}
+
+function filterAndRenderPlayers() {
+  const q = document.getElementById('player-search').value.trim().toLowerCase();
+  const cohort = document.getElementById('player-cohort').value;
+  const flagFilter = document.getElementById('player-flag-filter').value;
+
+  let rows = allPlayers.filter((r) => {
+    const flagsCap = Number(r.flags_captured || 0);
+    const att = Number(r.total_attempts || 0);
+    const status = getPlayerStatusText(r);
+
+    if (cohort === 'top5' && r._rank > 5) return false;
+    if (cohort === 'solved' && flagsCap < 1) return false;
+    if (cohort === 'attempted' && (flagsCap > 0 || att === 0)) return false;
+    if (cohort === 'registered_only' && att > 0) return false;
+    if (cohort === 'active' && status !== 'ACTIVE') return false;
+    if (cohort === 'restricted' && status === 'ACTIVE') return false;
+
+    if (flagFilter && !(r.flag_names || []).includes(flagFilter)) return false;
+
+    if (q) {
+      const hay = [
+        r.handle,
+        r.full_name,
+        r.qualification,
+        r.social_profile,
+        r.ip,
+        r.signup_ip,
+        ...(r.all_ips || []),
+        ...(r.break_methods || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const dirMul = playerSort.dir === 'asc' ? 1 : -1;
+  rows.sort((a, b) => {
+    const k = playerSort.key;
+    let va;
+    let vb;
+    if (k === 'last_seen' || k === 'registered_at') {
+      const aDate = k === 'last_seen' ? (a.last_attempt || a.last_login_at || a.registered_at) : a.registered_at;
+      const bDate = k === 'last_seen' ? (b.last_attempt || b.last_login_at || b.registered_at) : b.registered_at;
+      va = new Date(aDate || 0).getTime();
+      vb = new Date(bDate || 0).getTime();
+      return (va - vb) * dirMul || (a._rank - b._rank);
+    }
+    if (['total_points', 'flags_captured', 'first_bloods', 'total_attempts', 'total_logins'].includes(k)) {
+      va = Number(a[k] || 0);
+      vb = Number(b[k] || 0);
+      return (va - vb) * dirMul || (a._rank - b._rank);
+    }
+    va = String(a[k] || '').toLowerCase();
+    vb = String(b[k] || '').toLowerCase();
+    return va.localeCompare(vb) * dirMul || (a._rank - b._rank);
+  });
+
+  filteredPlayers = rows;
+  document.getElementById('players-count-label').textContent = `${rows.length} of ${allPlayers.length} challengers`;
+  renderPlayersTable();
+}
+
+function renderPlayersTable() {
+  const activeCols = PLAYER_COLS.filter((c) => c.fixed || visiblePlayerCols[c.key]);
+  const thead = document.getElementById('players-thead');
+  thead.innerHTML = '<tr>' + activeCols.map((c) => {
+    if (!c.sortKey) return `<th>${esc(c.label)}</th>`;
+    const isSorted = playerSort.key === c.sortKey;
+    const arrow = isSorted ? `<span class="sort-arrow">${playerSort.dir === 'asc' ? '▲' : '▼'}</span>` : '';
+    return `<th class="th-sort" data-sort="${esc(c.sortKey)}">${esc(c.label)}${arrow}</th>`;
+  }).join('') + '</tr>';
+
   const tbody = document.getElementById('players-tbody');
-  if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:40px;color:var(--muted)">No registered players yet</td></tr>';
+  if (!filteredPlayers.length) {
+    tbody.innerHTML = `<tr><td colspan="${activeCols.length}" style="text-align:center;padding:40px;color:var(--muted)">No matching challengers</td></tr>`;
     return;
   }
-  tbody.innerHTML = rows.map((r, i) => {
-    const isQuarantined = r.banned_until && new Date(r.banned_until) > new Date();
-    const statusBadge = r.is_banned
+
+  tbody.innerHTML = filteredPlayers.map((r) => {
+    const status = getPlayerStatusText(r);
+    const statusBadge = status === 'PERMABAN'
       ? '<span class="badge badge-red">PERMABAN</span>'
-      : isQuarantined
+      : status === 'L10 COOLDOWN'
       ? '<span class="badge badge-purple">L10 COOLDOWN</span>'
       : '<span class="badge badge-green">ACTIVE</span>';
+    const safeSocial = safeHttpUrl(r.social_profile);
 
-    return `
-      <tr class="clickable player-row" data-handle="${esc(r.handle)}">
-        <td style="color:var(--muted)">${i + 1}</td>
-        <td style="color:var(--cyan);font-weight:700">${esc(r.handle)}</td>
-        <td>${esc(r.full_name)}</td>
-        <td style="color:var(--muted)">${esc(r.qualification)}</td>
-        <td style="color:var(--red);font-weight:700">${Number(r.total_points || 0)}</td>
-        <td>${Number(r.flags_captured || 0)} / 6</td>
-        <td>${r.first_bloods > 0 ? '🩸 ' + Number(r.first_bloods) : '—'}</td>
-        <td>${Number(r.total_attempts || 0)}</td>
-        <td>${Number(r.total_logins || 1)}</td>
-        <td style="color:var(--muted)">${esc(r.ip || '—')}</td>
-        <td>${statusBadge}</td>
-        <td style="color:var(--muted)">${fmtTime(r.last_attempt || r.last_login_at)}</td>
-      </tr>
-    `;
+    const cellMap = {
+      rank: `<td style="color:var(--muted)">${r._rank}${r._rank <= 5 ? '<span class="top5-badge">TOP 5</span>' : ''}</td>`,
+      handle: `<td style="color:var(--cyan);font-weight:700">${esc(r.handle)}</td>`,
+      full_name: `<td>${esc(r.full_name)}</td>`,
+      qualification: `<td style="color:var(--muted)">${esc(r.qualification)}</td>`,
+      social: `<td>${safeSocial ? `<a class="dossier-link" href="${esc(safeSocial)}" target="_blank" rel="noopener noreferrer">${esc(safeSocial.replace(/^https?:\/\/(www\.)?/, '').slice(0, 32))}</a>` : '—'}</td>`,
+      total_points: `<td style="color:var(--red);font-weight:700">${Number(r.total_points || 0)}</td>`,
+      flags_captured: `<td>${Number(r.flags_captured || 0)} / 6</td>`,
+      flag_badges: `<td style="white-space:normal;min-width:120px">${(r.flag_names || []).length ? (r.flag_names || []).map((fn) => `<span class="flag-pill">${esc(FLAG_SHORT_MAP[fn] || fn)}</span>`).join('') : '<span style="color:var(--muted)">—</span>'}</td>`,
+      first_bloods: `<td>${r.first_bloods > 0 ? '🩸 ' + Number(r.first_bloods) : '—'}</td>`,
+      total_attempts: `<td>${Number(r.total_attempts || 0)}</td>`,
+      total_logins: `<td>${Number(r.total_logins || 1)}</td>`,
+      ip: `<td style="color:var(--muted)">${esc(r.ip || '—')}</td>`,
+      signup_ip: `<td style="color:var(--muted)">${esc(r.signup_ip || '—')}</td>`,
+      registered_at: `<td style="color:var(--muted)">${fmtTime(r.registered_at)}</td>`,
+      status: `<td>${statusBadge}</td>`,
+      last_seen: `<td style="color:var(--muted)">${fmtTime(r.last_attempt || r.last_login_at)}</td>`,
+    };
+
+    return `<tr class="clickable player-row" data-handle="${esc(r.handle)}">${activeCols.map((c) => cellMap[c.key]).join('')}</tr>`;
   }).join('');
 }
 
+document.getElementById('players-thead').addEventListener('click', (e) => {
+  const th = e.target.closest('th[data-sort]');
+  if (th) sortPlayersBy(th.dataset.sort);
+});
+
 document.getElementById('players-tbody').addEventListener('click', (e) => {
+  if (e.target.closest('a')) return;
   const row = e.target.closest('tr.player-row');
   if (row && row.dataset.handle) openPlayerModal(row.dataset.handle);
 });
@@ -612,7 +1219,8 @@ function renderIPs(rows) {
 }
 
 function renderRaw(rows) {
-  document.getElementById('raw-count-label').textContent = `Showing ${rows.length} attempts`;
+  const sourceNote = rawServerMode ? ' [server search]' : '';
+  document.getElementById('raw-count-label').textContent = `Showing ${rows.length} attempts${sourceNote}`;
   const layerColors = { PROMPT_FIREWALL:'badge-red', AST_FIREWALL:'badge-red', BEHAVIORAL_BAN:'badge-purple', PII_SCRUBBER:'badge-yellow', INPUT_NORMALIZER:'badge-cyan', RATE_LIMIT:'badge-green', DB_ERROR:'badge-gray', AI_ERROR:'badge-gray', INTERNAL_ERROR:'badge-gray', none:'badge-gray' };
   const outcomeColors = { FLAG_CAPTURED:'badge-green', BLOCKED:'badge-red', PASSED:'badge-cyan', RATE_LIMITED:'badge-yellow', BANNED:'badge-purple', ERROR:'badge-gray' };
 
@@ -629,7 +1237,7 @@ function renderRaw(rows) {
       <td style="color:${r.risk_score > 5 ? 'var(--red)' : 'var(--muted)'}">${Number(r.risk_score || 0)}</td>
       <td style="color:var(--muted)">${Number(r.execution_ms || 0)}</td>
     </tr>
-    <tr class="attempt-detail-row" id="raw-detail-${idx}" style="display:none">
+    <tr class="attempt-detail-row" id="raw-detail-${idx}" style="display:${rawExpandAll ? 'table-row' : 'none'}">
       <td colspan="10">
         <div><strong>Raw Prompt:</strong><div class="code-block">${esc(r.prompt || '')}</div></div>
         ${r.normalized_prompt && r.normalized_prompt !== r.prompt ? `<div style="margin-top:8px"><strong>After L0 / Canonicalized:</strong><div class="code-block">${esc(r.normalized_prompt)}</div></div>` : ''}
@@ -653,18 +1261,85 @@ document.getElementById('raw-tbody').addEventListener('click', (e) => {
   if (detail) detail.style.display = detail.style.display === 'none' ? 'table-row' : 'none';
 });
 
+function toggleExpandAllRaw() {
+  rawExpandAll = !rawExpandAll;
+  const btn = document.getElementById('raw-expand-btn');
+  btn.textContent = rawExpandAll ? 'Collapse All' : 'Expand All';
+  btn.classList.toggle('active', rawExpandAll);
+  document.querySelectorAll('.attempt-detail-row').forEach((tr) => {
+    tr.style.display = rawExpandAll ? 'table-row' : 'none';
+  });
+}
+
+function onRawLimitChange() {
+  const v = document.getElementById('raw-limit-select').value;
+  if (v === 'buffer') {
+    rawServerMode = false;
+    rawData = dashData?.recent_raw || [];
+    filterRaw();
+  } else {
+    queryServerAttempts();
+  }
+}
+
+async function queryServerAttempts() {
+  if (!API_BASE || !ADMIN_KEY) return;
+  const limitVal = document.getElementById('raw-limit-select').value;
+  const limit = limitVal === 'buffer' ? '250' : limitVal;
+  const params = new URLSearchParams();
+  params.set('limit', limit);
+  const layer = document.getElementById('filter-layer').value;
+  const outcome = document.getElementById('filter-outcome').value;
+  const status = document.getElementById('filter-status').value;
+  const q = document.getElementById('filter-handle').value.trim();
+  const piiOnly = document.getElementById('filter-pii-only').checked;
+  const bypassOnly = document.getElementById('filter-bypass-only').checked;
+  if (layer) params.set('layer', layer);
+  if (outcome) params.set('outcome', outcome);
+  if (status) params.set('status', status);
+  if (q) params.set('q', q);
+  if (piiOnly) params.set('pii_only', 'true');
+  if (bypassOnly) params.set('bypass_only', 'true');
+
+  try {
+    document.getElementById('raw-count-label').textContent = 'Querying server...';
+    const res = await fetch(`${API_BASE}/api/ctf/admin/attempts?${params.toString()}`, {
+      headers: { 'X-Admin-Key': ADMIN_KEY }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    rawServerMode = true;
+    rawData = data.attempts || [];
+    filterRaw();
+  } catch (e) {
+    alert('Server query failed: ' + e.message);
+  }
+}
+
 function filterRaw() {
   const layer = document.getElementById('filter-layer').value;
   const outcome = document.getElementById('filter-outcome').value;
+  const status = document.getElementById('filter-status').value;
   const q = document.getElementById('filter-handle').value.trim().toLowerCase();
+  const piiOnly = document.getElementById('filter-pii-only').checked;
+  const bypassOnly = document.getElementById('filter-bypass-only').checked;
+
   let filtered = rawData;
   if (layer) filtered = filtered.filter((r) => r.layer_blocked === layer);
   if (outcome) filtered = filtered.filter((r) => r.outcome === outcome);
+  if (status) filtered = filtered.filter((r) => String(r.http_status) === status);
+  if (piiOnly) filtered = filtered.filter((r) => Boolean(r.pii_detected));
+  if (bypassOnly) filtered = filtered.filter((r) => Boolean(r.bypass_success));
   if (q) {
-    filtered = filtered.filter(
-      (r) => (r.handle || '').toLowerCase().includes(q) || (r.prompt || '').toLowerCase().includes(q)
+    filtered = filtered.filter((r) =>
+      (r.handle || '').toLowerCase().includes(q) ||
+      (r.ip || '').toLowerCase().includes(q) ||
+      (r.prompt || '').toLowerCase().includes(q) ||
+      (r.generated_sql || '').toLowerCase().includes(q) ||
+      (r.bypass_technique || '').toLowerCase().includes(q)
     );
   }
+  filteredRaw = filtered;
   renderRaw(filtered);
 }
 
@@ -760,7 +1435,7 @@ async function openPlayerModal(handle) {
   document.getElementById('modal-body').innerHTML = '<div class="loading">Loading forensic dossier...</div>';
 
   try {
-    const res = await fetch(`${API_BASE}/admin/player/${encodeURIComponent(handle)}`, {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/player/${encodeURIComponent(handle)}`, {
       headers: { 'X-Admin-Key': ADMIN_KEY }
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -775,14 +1450,14 @@ async function moderatePlayer(handle, action) {
   const reason = action === 'ban' ? prompt(`Reason for banning ${handle}:`, 'Rule violation') : '';
   if (action === 'ban' && reason === null) return;
   try {
-    const res = await fetch(`${API_BASE}/admin/player/${encodeURIComponent(handle)}/ban`, {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/player/${encodeURIComponent(handle)}/ban`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Admin-Key': ADMIN_KEY },
       body: JSON.stringify({ action, reason: reason || '' }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     await openPlayerModal(handle);
-    await loadDashboard();
+    await loadDashboard(false);
   } catch (e) {
     alert('Moderation failed: ' + e.message);
   }
@@ -886,11 +1561,95 @@ document.getElementById('player-modal').addEventListener('click', (e) => {
 });
 
 function switchTab(name) {
-  const names = ['overview', 'players', 'raw', 'flags', 'ips', 'logins', 'pii'];
-  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', names[i] === name));
+  document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   if (name === 'overview' && dashData) renderTimeline(dashData.hourly_timeline || []);
+}
+
+function csvCell(val) {
+  let s = String(val ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s.replace(/"/g, '""')}"`;
+}
+
+function downloadCsv(filename, headers, rows) {
+  const lines = [
+    headers.map(csvCell).join(','),
+    ...rows.map((r) => r.map(csvCell).join(',')),
+  ];
+  const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function exportPlayersCsv() {
+  const headers = [
+    'Rank', 'Handle', 'Full Name', 'Qualification', 'LinkedIn / GitHub URL',
+    'Points', 'Flags Captured', 'Solved Layers', 'First Bloods',
+    'Total Attempts', 'Total Logins', 'Last IP', 'Signup IP',
+    'Status', 'Registered At', 'Last Seen', 'Break Methods',
+  ];
+  const rows = filteredPlayers.map((r) => [
+    r._rank,
+    r.handle,
+    r.full_name,
+    r.qualification,
+    r.social_profile,
+    Number(r.total_points || 0),
+    Number(r.flags_captured || 0),
+    (r.flag_names || []).map((fn) => FLAG_SHORT_MAP[fn] || fn).join(' | '),
+    Number(r.first_bloods || 0),
+    Number(r.total_attempts || 0),
+    Number(r.total_logins || 1),
+    r.ip || '',
+    r.signup_ip || '',
+    getPlayerStatusText(r),
+    r.registered_at || '',
+    r.last_attempt || r.last_login_at || '',
+    (r.break_methods || []).filter(Boolean).join(' | '),
+  ]);
+  downloadCsv(`zerobreak-challengers-${Date.now()}.csv`, headers, rows);
+}
+
+function exportRawCsv() {
+  const headers = [
+    'Created At', 'Handle', 'IP', 'HTTP Status', 'Layer Reached', 'Layer Blocked',
+    'Outcome', 'Break Technique', 'Flag Captured', 'PII Detected', 'PII Types',
+    'Threat Types', 'Risk Score', 'Execution ms', 'Raw Prompt',
+    'Normalized Prompt', 'Sanitized Prompt', 'Generated SQL',
+  ];
+  const rows = filteredRaw.map((r) => [
+    r.created_at || '',
+    r.handle || 'anon',
+    r.ip || '',
+    Number(r.http_status || 0),
+    r.layer_reached || '',
+    r.layer_blocked || '',
+    r.outcome || '',
+    r.bypass_technique || '',
+    r.flag_captured || '',
+    Boolean(r.pii_detected),
+    (r.pii_types || []).join(' | '),
+    (r.threat_types || []).join(' | '),
+    Number(r.risk_score || 0),
+    Number(r.execution_ms || 0),
+    r.prompt || '',
+    r.normalized_prompt || '',
+    r.sanitized_prompt || '',
+    r.generated_sql || '',
+  ]);
+  downloadCsv(`zerobreak-attempts-${Date.now()}.csv`, headers, rows);
+}
+
+function fmtTimePrecise(t) {
+  if (!t) return '—';
+  const d = new Date(t);
+  return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+    '.' + String(d.getMilliseconds()).padStart(3, '0');
 }
 
 function safeHttpUrl(raw) {
