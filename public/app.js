@@ -352,6 +352,8 @@ function logoutPlayer(reasonMsg) {
   document.getElementById('sess-rank').textContent = '#—';
   document.getElementById('sess-flags').textContent = '0';
   document.getElementById('nav-score-display').textContent = '0 / 1050 PTS';
+  const layerCntEl = document.getElementById('nav-layer-count');
+  if (layerCntEl) layerCntEl.textContent = '0/6';
   document.getElementById('history-list').innerHTML = '';
   document.getElementById('history-count').textContent = '0 attempts';
   updateThreatMeter(0, 5);
@@ -476,6 +478,39 @@ function copyModalFlag() {
   showToast('Flag copied to clipboard', 'success');
 }
 
+function switchView(rawName, syncHash = true) {
+  const alias = String(rawName || 'home').replace(/^#/, '').toLowerCase();
+  const map = {
+    home: 'home',
+    hero: 'home',
+    challenges: 'challenges',
+    layers: 'challenges',
+    playground: 'playground',
+    workbench: 'playground',
+    leaderboard: 'leaderboard',
+    scoreboard: 'leaderboard',
+    rules: 'rules',
+    protocol: 'rules',
+  };
+  const page = map[alias] || 'home';
+
+  document.querySelectorAll('.page-view').forEach((sec) => {
+    sec.classList.toggle('active', sec.getAttribute('data-page') === page);
+  });
+  document.querySelectorAll('.nav-link[data-view]').forEach((a) => {
+    a.classList.toggle('active', a.getAttribute('data-view') === page);
+  });
+
+  closeMobileNav();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+
+  if (syncHash && window.location.hash !== '#' + page) {
+    history.replaceState(null, '', '#' + page);
+  }
+  if (page === 'leaderboard') loadLeaderboard();
+  if (page === 'challenges') loadChallengesMeta();
+}
+
 function targetLayerInPlayground(layerId) {
   closeChallengeModal();
   const chip = document.getElementById('target-context-chip');
@@ -485,8 +520,8 @@ function targetLayerInPlayground(layerId) {
     label.textContent = `TARGET: ${meta.label}`;
     chip.style.display = 'inline-flex';
   }
-  document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setTimeout(() => document.getElementById('prompt-input')?.focus(), 320);
+  switchView('playground');
+  setTimeout(() => document.getElementById('prompt-input')?.focus(), 140);
 }
 
 function clearTargetContext() {
@@ -532,20 +567,9 @@ function initInteractions() {
     }
   });
 
-  const navLinks = [...document.querySelectorAll('.nav-link[href]')];
-  const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  window.addEventListener(
-    'scroll',
-    () => {
-      const y = window.scrollY + 120;
-      let currentId = '';
-      sections.forEach((sec) => {
-        if (sec.offsetTop <= y) currentId = '#' + sec.id;
-      });
-      navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === currentId));
-    },
-    { passive: true }
-  );
+  window.addEventListener('hashchange', () => {
+    switchView(window.location.hash || 'home', false);
+  });
 }
 
 function initCTF() {
@@ -567,6 +591,8 @@ function initCTF() {
       document.getElementById(id).addEventListener('change', updateModeBadge);
     });
   }
+
+  switchView(window.location.hash || 'home', false);
 
   setAuthenticatedUI(Boolean(authToken && currentHandle));
   updateModeBadge();
@@ -705,6 +731,8 @@ function applyMeData(data) {
   document.getElementById('sess-points').textContent = pts;
   document.getElementById('sess-rank').textContent = rank;
   document.getElementById('nav-score-display').textContent = `${pts} / 1050 PTS (${rank})`;
+  const layerCntEl = document.getElementById('nav-layer-count');
+  if (layerCntEl) layerCntEl.textContent = `${count}/6`;
 
   const vCount = data.participant?.violationCount ?? 0;
   const vMax = data.participant?.hardBanThreshold ?? 5;
