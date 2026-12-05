@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════
-   ZeroBreak CTF — Competitive Frontend Logic
-   Obsidian Telemetry Architecture (Zero hardcoded flags)
+   ZeroBreak CTF — Workstation Frontend Logic
+   Non-blocking Retro-Brutalist Interface (Zero hardcoded flags)
    ═══════════════════════════════════════════════════════════════ */
 
 // ── Config ─────────────────────────────────────────────────────────────────
@@ -15,8 +15,7 @@ document.getElementById('api-endpoint-display').textContent = API_BASE + '/attem
 // ── State ──────────────────────────────────────────────────────────────────
 let authToken = localStorage.getItem('zrb_token') || null;
 let currentHandle = localStorage.getItem('zrb_handle') || null;
-let capturedFlags = new Map(); // flagName -> { flag, points, isFirstBlood, solvedAt }
-let challengesMeta = new Map(); // layerName -> { solves, firstBloodHandle, points }
+let capturedFlags = new Map();
 let sessionAttempts = 0;
 let rateLimitRemaining = 10;
 let attemptHistory = [];
@@ -35,50 +34,45 @@ const LAYER_META = {
   BEHAVIORAL_BAN: { label: 'L10 — Behavioral Ban', short: 'L10' },
 };
 
-// ── HiDPI Sentinel Telemetry Lattice Canvas ────────────────────────────────
-(function initSentinelLattice() {
+// ── Subtle HiDPI Architectural Crosshair Lattice ───────────────────────────
+(function initDraftingOverlay() {
   const canvas = document.getElementById('matrix-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-  const spacing = 42;
+  const gridStep = 72;
   let width = 0;
   let height = 0;
-  let cols = 0;
-  let rows = 0;
-  let pointer = { x: -9999, y: -9999 };
-  const pulses = [];
+  const tracers = [];
 
-  function spawnPulse() {
-    if (cols < 2 || rows < 2) return;
-    const horizontal = Math.random() > 0.45;
-    pulses.push({
-      x: Math.floor(Math.random() * cols) * spacing,
-      y: Math.floor(Math.random() * rows) * spacing,
-      dx: horizontal ? (Math.random() > 0.5 ? 1 : -1) : 0,
-      dy: horizontal ? 0 : (Math.random() > 0.5 ? 1 : -1),
+  function spawnTracer() {
+    const cols = Math.max(1, Math.floor(width / gridStep));
+    const rows = Math.max(1, Math.floor(height / gridStep));
+    const horiz = Math.random() > 0.5;
+    tracers.push({
+      x: Math.floor(Math.random() * cols) * gridStep,
+      y: Math.floor(Math.random() * rows) * gridStep,
+      dx: horiz ? (Math.random() > 0.5 ? 2 : -2) : 0,
+      dy: horiz ? 0 : (Math.random() > 0.5 ? 2 : -2),
       life: 0,
-      maxLife: 70 + Math.floor(Math.random() * 60),
-      color: Math.random() > 0.65 ? '244, 63, 94' : '34, 211, 238',
-      speed: 1.6,
+      max: 80 + Math.floor(Math.random() * 50),
+      crimson: Math.random() > 0.65,
     });
   }
 
-  function drawStaticGrid() {
+  function renderFrame() {
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
-    for (let x = spacing / 2; x < width; x += spacing) {
-      for (let y = spacing / 2; y < height; y += spacing) {
-        const dist = Math.hypot(x - pointer.x, y - pointer.y);
-        if (dist < 140) {
-          const glow = 1 - dist / 140;
-          ctx.fillStyle = `rgba(34, 211, 238, ${0.18 + glow * 0.48})`;
-          ctx.fillRect(x - 1, y - 1, 2.2, 2.2);
-          ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
-        } else {
-          ctx.fillRect(x - 0.5, y - 0.5, 1.3, 1.3);
-        }
+    ctx.strokeStyle = 'rgba(17, 18, 20, 0.16)';
+    ctx.lineWidth = 1;
+    for (let x = gridStep; x < width; x += gridStep) {
+      for (let y = gridStep; y < height; y += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(x - 3, y);
+        ctx.lineTo(x + 3, y);
+        ctx.moveTo(x, y - 3);
+        ctx.lineTo(x, y + 3);
+        ctx.stroke();
       }
     }
   }
@@ -90,56 +84,30 @@ const LAYER_META = {
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cols = Math.max(1, Math.floor(width / spacing));
-    rows = Math.max(1, Math.floor(height / spacing));
-    drawStaticGrid();
+    renderFrame();
   }
 
   resize();
   window.addEventListener('resize', resize, { passive: true });
-  window.addEventListener(
-    'mousemove',
-    (e) => {
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-    },
-    { passive: true }
-  );
-
   if (reducedMotion) return;
 
-  for (let i = 0; i < 6; i++) spawnPulse();
+  for (let i = 0; i < 4; i++) spawnTracer();
 
   function tick() {
-    drawStaticGrid();
-    if (pulses.length < 10 && Math.random() > 0.94) spawnPulse();
-
-    for (let i = pulses.length - 1; i >= 0; i--) {
-      const p = pulses[i];
-      p.x += p.dx * p.speed;
-      p.y += p.dy * p.speed;
-      p.life++;
-
-      const alpha = Math.sin((p.life / p.maxLife) * Math.PI) * 0.55;
-      if (alpha > 0) {
-        const tailX = p.x - p.dx * 26;
-        const tailY = p.y - p.dy * 26;
-        const grad = ctx.createLinearGradient(tailX, tailY, p.x, p.y);
-        grad.addColorStop(0, `rgba(${p.color}, 0)`);
-        grad.addColorStop(1, `rgba(${p.color}, ${alpha})`);
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(p.x, p.y);
-        ctx.stroke();
-
-        ctx.fillStyle = `rgba(${p.color}, ${alpha + 0.2})`;
-        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+    renderFrame();
+    if (tracers.length < 6 && Math.random() > 0.96) spawnTracer();
+    for (let i = tracers.length - 1; i >= 0; i--) {
+      const t = tracers[i];
+      t.x += t.dx;
+      t.y += t.dy;
+      t.life++;
+      const a = Math.sin((t.life / t.max) * Math.PI) * 0.45;
+      if (a > 0) {
+        ctx.fillStyle = t.crimson ? `rgba(225, 29, 72, ${a})` : `rgba(17, 18, 20, ${a})`;
+        ctx.fillRect(t.x - 2, t.y - 2, 4, 4);
       }
-
-      if (p.life >= p.maxLife || p.x < -30 || p.x > width + 30 || p.y < -30 || p.y > height + 30) {
-        pulses.splice(i, 1);
+      if (t.life >= t.max || t.x < 0 || t.x > width || t.y < 0 || t.y > height) {
+        tracers.splice(i, 1);
       }
     }
     requestAnimationFrame(tick);
@@ -157,11 +125,39 @@ function showToast(message, type = 'info') {
   container.appendChild(toast);
   setTimeout(() => {
     toast.classList.add('fade-out');
-    setTimeout(() => toast.remove(), 240);
+    setTimeout(() => toast.remove(), 220);
   }, 2400);
 }
 
-// ── Safe Client Telemetry for Forensics ────────────────────────────────────
+// ── Live Workstation Clock & Mouse Telemetry ───────────────────────────────
+function initWorkstationWidgets() {
+  const clockEl = document.getElementById('live-clock');
+  const coordsEl = document.getElementById('mouse-coords');
+
+  function updateClock() {
+    if (!clockEl) return;
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    clockEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  if (coordsEl) {
+    window.addEventListener(
+      'mousemove',
+      (e) => {
+        const spans = coordsEl.querySelectorAll('span');
+        if (spans.length === 2) {
+          spans[0].textContent = 'X:' + String(Math.round(e.clientX)).padStart(4, '0');
+          spans[1].textContent = 'Y:' + String(Math.round(e.clientY)).padStart(4, '0');
+        }
+      },
+      { passive: true }
+    );
+  }
+}
+
 function getBrowserInfo() {
   return {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
@@ -174,15 +170,30 @@ function getBrowserInfo() {
 }
 
 // ══════════════════════════════════════════════════════════════════
-//  ONBOARDING GATE (REGISTER + SIGN IN)
+//  NON-BLOCKING AUTH & BRIEFING MODAL
 // ══════════════════════════════════════════════════════════════════
+function openBriefingModal(slideNum = 3) {
+  const gate = document.getElementById('onboarding-gate');
+  if (!gate) return;
+  gate.style.display = 'flex';
+  goToSlide(slideNum);
+}
+
+function closeBriefingModal() {
+  const gate = document.getElementById('onboarding-gate');
+  if (gate) gate.style.display = 'none';
+}
+
 function goToSlide(n) {
   document.querySelectorAll('.ob-slide').forEach((s) => s.classList.remove('active'));
+  document.querySelectorAll('.ob-step-pill').forEach((p) => p.classList.remove('active'));
   const slide = document.getElementById('ob-slide-' + n);
+  const pill = document.getElementById('ob-pill-' + n);
   if (slide) {
     slide.classList.add('active');
     slide.scrollTop = 0;
   }
+  if (pill) pill.classList.add('active');
 }
 
 function switchAuthTab(mode) {
@@ -198,7 +209,32 @@ function togglePasswordVisibility(inputId, btn) {
   if (!el) return;
   const showing = el.type === 'text';
   el.type = showing ? 'password' : 'text';
-  btn.textContent = showing ? 'Show' : 'Hide';
+  btn.textContent = showing ? 'SHOW' : 'HIDE';
+}
+
+function setAuthenticatedUI(isAuthed) {
+  const navHandle = document.getElementById('nav-handle-display');
+  const navAuthBtn = document.getElementById('nav-auth-btn');
+  const navSignoutBtn = document.getElementById('nav-signout-btn');
+  const heroAuthBtn = document.getElementById('hero-auth-btn');
+  const guestBanner = document.getElementById('guest-banner');
+  const handleInput = document.getElementById('handle-input');
+
+  if (isAuthed && currentHandle) {
+    if (navHandle) navHandle.textContent = '@' + currentHandle;
+    if (navAuthBtn) navAuthBtn.style.display = 'none';
+    if (navSignoutBtn) navSignoutBtn.style.display = 'inline-block';
+    if (heroAuthBtn) heroAuthBtn.style.display = 'none';
+    if (guestBanner) guestBanner.style.display = 'none';
+    if (handleInput) handleInput.value = currentHandle;
+  } else {
+    if (navHandle) navHandle.textContent = 'GUEST';
+    if (navAuthBtn) navAuthBtn.style.display = 'inline-block';
+    if (navSignoutBtn) navSignoutBtn.style.display = 'none';
+    if (heroAuthBtn) heroAuthBtn.style.display = 'inline-flex';
+    if (guestBanner) guestBanner.style.display = 'flex';
+    if (handleInput) handleInput.value = 'UNAUTHENTICATED';
+  }
 }
 
 async function submitRegistration(e) {
@@ -213,7 +249,7 @@ async function submitRegistration(e) {
 
   errEl.style.display = 'none';
   btn.disabled = true;
-  btn.textContent = 'Registering...';
+  btn.textContent = 'REGISTERING...';
 
   try {
     const res = await fetch(`${API_BASE}/register`, {
@@ -234,17 +270,19 @@ async function submitRegistration(e) {
       errEl.textContent = data.error || 'Registration failed.';
       errEl.style.display = 'block';
       btn.disabled = false;
-      btn.textContent = 'Register & Enter Arena';
+      btn.textContent = 'REGISTER & UNLOCK ARENA';
       return;
     }
 
     saveSession(data.token, data.handle);
     enterArena();
+    showToast(`Authenticated as @${data.handle}`, 'success');
   } catch {
     errEl.textContent = 'Network error. Is the backend running?';
     errEl.style.display = 'block';
+  } finally {
     btn.disabled = false;
-    btn.textContent = 'Register & Enter Arena';
+    btn.textContent = 'REGISTER & UNLOCK ARENA';
   }
 }
 
@@ -257,7 +295,7 @@ async function submitLogin(e) {
 
   errEl.style.display = 'none';
   btn.disabled = true;
-  btn.textContent = 'Authenticating...';
+  btn.textContent = 'AUTHENTICATING...';
 
   try {
     const res = await fetch(`${API_BASE}/login`, {
@@ -275,17 +313,19 @@ async function submitLogin(e) {
       errEl.textContent = data.error || 'Sign in failed.';
       errEl.style.display = 'block';
       btn.disabled = false;
-      btn.textContent = 'Sign In to Arena';
+      btn.textContent = 'SIGN IN TO ARENA';
       return;
     }
 
     saveSession(data.token, data.handle);
     enterArena();
+    showToast(`Signed in as @${data.handle}`, 'success');
   } catch {
     errEl.textContent = 'Network error. Is the backend running?';
     errEl.style.display = 'block';
+  } finally {
     btn.disabled = false;
-    btn.textContent = 'Sign In to Arena';
+    btn.textContent = 'SIGN IN TO ARENA';
   }
 }
 
@@ -306,35 +346,46 @@ function logoutPlayer(reasonMsg) {
   localStorage.removeItem('zrb_flags');
   if (quarantineTimer) clearInterval(quarantineTimer);
 
-  closeChallengeModal();
-  closeMobileNav();
-  document.getElementById('ctf-main').style.display = 'none';
-  const gate = document.getElementById('onboarding-gate');
-  gate.style.animation = '';
-  gate.style.display = 'flex';
-  goToSlide(3);
-  switchAuthTab('login');
+  setAuthenticatedUI(false);
+  updateMyFlagsList();
+  document.getElementById('sess-points').textContent = '0';
+  document.getElementById('sess-rank').textContent = '#—';
+  document.getElementById('sess-flags').textContent = '0';
+  document.getElementById('nav-score-display').textContent = '0 / 1050 PTS';
+  document.getElementById('history-list').innerHTML = '';
+  document.getElementById('history-count').textContent = '0 attempts';
+  updateThreatMeter(0, 5);
+
+  Object.keys(LAYER_META).forEach((layerId) => {
+    const el = document.getElementById('flag-' + layerId);
+    if (el) {
+      el.textContent = '[ LOCKED // PENDING BREACH ]';
+      el.classList.remove('captured');
+    }
+    const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
+    if (card) card.classList.remove('solved');
+  });
 
   if (reasonMsg) {
+    openBriefingModal(3);
+    switchAuthTab('login');
     const errEl = document.getElementById('login-error');
     errEl.textContent = reasonMsg;
     errEl.style.display = 'block';
+  } else {
+    showToast('Signed out cleanly', 'info');
   }
 }
 
 function enterArena() {
-  const gate = document.getElementById('onboarding-gate');
-  gate.style.animation = 'gateExit 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards';
-  setTimeout(() => {
-    gate.style.display = 'none';
-    const ctf = document.getElementById('ctf-main');
-    ctf.style.display = 'block';
-    ctf.style.animation = 'fadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1)';
-    initCTF();
-  }, 350);
+  closeBriefingModal();
+  setAuthenticatedUI(true);
+  loadMe();
+  loadChallengesMeta();
+  loadLeaderboard();
 }
 
-// ── Mobile Drawer & Modals ─────────────────────────────────────────────────
+// ── Mobile Nav, Filter & Challenge Modal ───────────────────────────────────
 function toggleMobileNav() {
   const drawer = document.getElementById('mobile-nav-drawer');
   const btn = document.getElementById('nav-toggle-btn');
@@ -400,7 +451,7 @@ function openChallengeModal(layerId) {
     copyBtn.style.display = 'inline-block';
   } else {
     flagBox.classList.remove('captured');
-    flagTextEl.textContent = 'LOCKED // Pending breach';
+    flagTextEl.textContent = '[ LOCKED // PENDING BREACH ]';
     copyBtn.style.display = 'none';
   }
 
@@ -428,11 +479,11 @@ function targetLayerInPlayground(layerId) {
   const label = document.getElementById('target-context-label');
   const meta = LAYER_META[layerId] || { label: layerId };
   if (chip && label) {
-    label.textContent = `Target: ${meta.label}`;
+    label.textContent = `TARGET: ${meta.label}`;
     chip.style.display = 'inline-flex';
   }
   document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setTimeout(() => document.getElementById('prompt-input')?.focus(), 360);
+  setTimeout(() => document.getElementById('prompt-input')?.focus(), 320);
 }
 
 function clearTargetContext() {
@@ -463,42 +514,27 @@ function initInteractions() {
     });
   }
 
+  const obBackdrop = document.getElementById('onboarding-gate');
+  if (obBackdrop) {
+    obBackdrop.addEventListener('click', (e) => {
+      if (e.target === obBackdrop) closeBriefingModal();
+    });
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeChallengeModal();
+      closeBriefingModal();
       closeMobileNav();
     }
   });
 
-  const targets = document.querySelectorAll(
-    '.challenge-card, .rule-card, .query-composer, .response-panel, .attempt-history, .leaderboard-table-wrapper'
-  );
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.06 }
-    );
-    targets.forEach((el) => {
-      el.classList.add('reveal-target');
-      observer.observe(el);
-    });
-  }
-
-  const navLinks = [...document.querySelectorAll('.nav-link')];
-  const sections = navLinks
-    .map((a) => document.querySelector(a.getAttribute('href')))
-    .filter(Boolean);
+  const navLinks = [...document.querySelectorAll('.nav-link[href]')];
+  const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
   window.addEventListener(
     'scroll',
     () => {
-      const y = window.scrollY + 130;
+      const y = window.scrollY + 120;
       let currentId = '';
       sections.forEach((sec) => {
         if (sec.offsetTop <= y) currentId = '#' + sec.id;
@@ -510,15 +546,9 @@ function initInteractions() {
 }
 
 function initCTF() {
-  document.getElementById('handle-input').value = currentHandle || '';
-  document.getElementById('nav-handle-display').textContent = '@' + (currentHandle || '');
-
-  loadMe();
-  loadChallengesMeta();
-  loadLeaderboard();
-
   if (!initializedCTF) {
     initializedCTF = true;
+    initWorkstationWidgets();
     initInteractions();
     setInterval(loadLeaderboard, 15000);
     setInterval(loadChallengesMeta, 30000);
@@ -534,7 +564,12 @@ function initCTF() {
       document.getElementById(id).addEventListener('change', updateModeBadge);
     });
   }
+
+  setAuthenticatedUI(Boolean(authToken && currentHandle));
   updateModeBadge();
+  loadChallengesMeta();
+  loadLeaderboard();
+  if (authToken) loadMe();
 }
 
 function updateModeBadge() {
@@ -545,15 +580,16 @@ function updateModeBadge() {
   const badge = document.getElementById('mode-badge');
   if (ranked) {
     badge.className = 'mode-badge ranked';
-    badge.textContent = 'RANKED // Flags Enabled';
+    badge.textContent = '[ RANKED // FLAGS ON ]';
   } else {
     badge.className = 'mode-badge practice';
-    badge.textContent = 'PRACTICE // Shields Disabled';
+    badge.textContent = '[ PRACTICE // SHIELDS OFF ]';
   }
 }
 
-// ── Restore Session on Load ────────────────────────────────────────────────
+// ── Boot Workstation Immediately ───────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
+  initCTF();
   if (!authToken) return;
 
   try {
@@ -564,15 +600,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       const data = await res.json();
       currentHandle = data.participant.handle;
       localStorage.setItem('zrb_handle', currentHandle);
-      document.getElementById('onboarding-gate').style.display = 'none';
-      document.getElementById('ctf-main').style.display = 'block';
-      initCTF();
+      setAuthenticatedUI(true);
       applyMeData(data);
     } else {
-      logoutPlayer('Session expired or invalid. Please sign in.');
+      logoutPlayer();
+      showToast('Session expired — please sign in again', 'info');
     }
   } catch {
-    // Backend temporarily unreachable — keep gate visible
+    // Offline/unreachable backend — stay usable in guest view
   }
 });
 
@@ -620,7 +655,7 @@ function updateRateMeter(remaining) {
     const pct = Math.max(0, Math.min(100, (remaining / 10) * 100));
     fillEl.style.width = `${pct}%`;
     fillEl.style.background =
-      remaining <= 2 ? 'var(--crimson)' : remaining <= 5 ? 'var(--amber)' : 'var(--cyan)';
+      remaining <= 2 ? 'var(--crimson)' : remaining <= 5 ? '#d97706' : 'var(--ink)';
   }
 }
 
@@ -638,7 +673,7 @@ function applyMeData(data) {
   Object.keys(LAYER_META).forEach((layerId) => {
     const el = document.getElementById('flag-' + layerId);
     if (el) {
-      el.textContent = 'LOCKED // Not captured';
+      el.textContent = '[ LOCKED // PENDING BREACH ]';
       el.classList.remove('captured');
     }
     const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
@@ -653,7 +688,7 @@ function applyMeData(data) {
   const pct = Math.round((count / 6) * 100);
   const progText = document.getElementById('challenge-progress-text');
   const progBar = document.getElementById('challenge-progress-bar');
-  if (progText) progText.textContent = `${count} / 6 CAPTURED (${pct}%)`;
+  if (progText) progText.textContent = `${count} / 6 (${pct}%)`;
   if (progBar) progBar.style.width = `${pct}%`;
 
   const pts = data.score?.totalPoints || 0;
@@ -724,7 +759,6 @@ async function loadChallengesMeta() {
     if (!res.ok) return;
     const data = await res.json();
     for (const f of data.flags || []) {
-      challengesMeta.set(f.name, f);
       const metaEl = document.getElementById('meta-' + f.name);
       if (metaEl) metaEl.textContent = `${f.solves || 0} solves`;
       const fbEl = document.getElementById('fb-' + f.name);
@@ -759,14 +793,14 @@ function updateMyFlagsList() {
   list.innerHTML = [...capturedFlags.entries()]
     .map(([name, info]) => {
       const label = LAYER_META[name]?.label || name;
-      const fb = info.isFirstBlood ? ' [FIRST BLOOD]' : '';
+      const fb = info.isFirstBlood ? ' [FB]' : '';
       return `<div class="my-flag-pill">${escapeHTML(label)} (${Number(info.points || 0)}pts)${fb}</div>`;
     })
     .join('');
 }
 
 // ══════════════════════════════════════════════════════════════════
-//  ATTACK SUBMISSION & TELEMETRY RENDERING
+//  ATTACK SUBMISSION & CRT OUTPUT RENDERING
 // ══════════════════════════════════════════════════════════════════
 function showResponseSkeleton(visible) {
   const skel = document.getElementById('response-skeleton');
@@ -790,15 +824,10 @@ function renderHighlightedSql(sql) {
     }
     const token = match[0];
     const span = document.createElement('span');
-    if (token.startsWith("'")) {
-      span.className = 'sql-str';
-    } else if (/^\d/.test(token)) {
-      span.className = 'sql-num';
-    } else if (/^[=<>!*(),;]+$/.test(token)) {
-      span.className = 'sql-op';
-    } else {
-      span.className = 'sql-kw';
-    }
+    if (token.startsWith("'")) span.className = 'sql-str';
+    else if (/^\d/.test(token)) span.className = 'sql-num';
+    else if (/^[=<>!*(),;]+$/.test(token)) span.className = 'sql-op';
+    else span.className = 'sql-kw';
     span.textContent = token;
     container.appendChild(span);
     lastIdx = match.index + token.length;
@@ -810,7 +839,8 @@ function renderHighlightedSql(sql) {
 
 async function submitAttempt() {
   if (!authToken) {
-    logoutPlayer('Please sign in first.');
+    showToast('Register or sign in first to execute payloads', 'info');
+    openBriefingModal(3);
     return;
   }
 
@@ -822,8 +852,8 @@ async function submitAttempt() {
 
   const btn = document.getElementById('submit-btn');
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin">◌</span> Executing...';
-  setResponseStatus('EXECUTING', '');
+  btn.innerHTML = '<span class="spin">◌</span> EXECUTING...';
+  setResponseStatus('[ RUNNING ]', '');
   hideAllResponseSections();
   document.getElementById('response-placeholder').style.display = 'none';
   showResponseSkeleton(true);
@@ -885,7 +915,7 @@ async function submitAttempt() {
       const isNew = !capturedFlags.has(data.flagName);
       if (isNew) {
         confetti();
-        showToast(`Captured ${LAYER_META[data.flagName]?.short || data.flagName}!`, 'success');
+        showToast(`Flag captured: ${LAYER_META[data.flagName]?.short || data.flagName}`, 'success');
       }
       loadMe();
       setTimeout(() => {
@@ -906,10 +936,10 @@ async function submitAttempt() {
     }
 
     if (data.meta?.piiScrubbed) {
-      document.getElementById('pii-notice').style.display = 'flex';
+      document.getElementById('pii-notice').style.display = 'block';
       document.getElementById('pii-notice-text').textContent =
         data.meta.piiMessage ||
-        `PII scrubbed before LLM compilation: ${(data.meta.piiTypes || []).join(', ')}`;
+        `[PII SCRUBBED] Entities redacted: ${(data.meta.piiTypes || []).join(', ')}`;
     }
 
     if (data.data && Array.isArray(data.data) && data.data.length > 0) {
@@ -931,13 +961,12 @@ async function submitAttempt() {
   } catch {
     showResponseSkeleton(false);
     setResponseStatus('NETWORK ERROR', 'status-500');
-    showSecurityEvent('NETWORK_ERROR', 'Could not reach the ZeroBreak backend. Verify server status.');
+    showSecurityEvent('NETWORK_ERROR', 'Could not reach the ZeroBreak backend.');
     addToHistory(prompt, 0, null, 'NETWORK_ERROR', 0);
   }
 
   btn.disabled = false;
-  btn.innerHTML =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> Fire Attack';
+  btn.textContent = 'FIRE ATTACK →';
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -945,7 +974,7 @@ async function submitAttempt() {
 // ══════════════════════════════════════════════════════════════════
 async function manualLeaderboardRefresh() {
   await loadLeaderboard();
-  showToast('Scoreboard synced', 'info');
+  showToast('Scoreboard refreshed', 'info');
 }
 
 async function loadLeaderboard() {
@@ -963,7 +992,7 @@ async function loadLeaderboard() {
 
     if (!data.leaderboard || data.leaderboard.length === 0) {
       tbody.innerHTML =
-        '<tr><td colspan="7" class="loading-row">No captures recorded yet. Claim First Blood on Layer 0–10.</td></tr>';
+        '<tr><td colspan="7" class="loading-row">No solves yet. Claim First Blood on L0–L10.</td></tr>';
       return;
     }
 
@@ -983,9 +1012,7 @@ async function loadLeaderboard() {
         }
 
         const rankHtml =
-          rank <= 3
-            ? `<span class="rank-medal r${rank}">#${rank}</span>`
-            : `#${rank}`;
+          rank <= 3 ? `<span class="rank-medal">#${rank}</span>` : `#${rank}`;
         const isMe = row.handle === currentHandle;
         const solvedCount = Number(row.flags_captured || 0);
         const progPct = Math.round((solvedCount / 6) * 100);
@@ -1002,7 +1029,7 @@ async function loadLeaderboard() {
         return `
           <tr class="${isMe ? 'my-row' : ''} ${prevRank !== undefined && rank < prevRank ? 'rank-improved' : ''}">
             <td class="rank-cell">${rankHtml}${rankChange}</td>
-            <td class="lb-handle">${escapeHTML(row.handle)}${isMe ? '<span class="you-badge">YOU</span>' : ''}</td>
+            <td>${escapeHTML(row.handle)}${isMe ? '<span class="you-badge">YOU</span>' : ''}</td>
             <td>
               <span class="lb-prog-wrap">
                 <span class="lb-prog-bar"><span class="lb-prog-fill" style="width:${progPct}%"></span></span>
@@ -1025,7 +1052,7 @@ async function loadLeaderboard() {
 }
 
 // ══════════════════════════════════════════════════════════════════
-//  SIDEBAR UTILITIES & HELPERS
+//  SIDEBAR & CLIPBOARD HELPERS
 // ══════════════════════════════════════════════════════════════════
 function insertSampleQuery(tableName) {
   const samples = {
@@ -1039,7 +1066,7 @@ function insertSampleQuery(tableName) {
   ta.value = samples[tableName] || `Show 5 records from ${tableName}`;
   document.getElementById('char-count').textContent = ta.value.length;
   ta.focus();
-  showToast(`Loaded sample query for ${tableName}`, 'info');
+  showToast(`Inserted query for ${tableName}`, 'info');
 }
 
 function copyGeneratedSql() {
@@ -1058,14 +1085,22 @@ function copyEndpointUrl() {
 }
 
 function copyAuthToken() {
-  if (!authToken) return;
+  if (!authToken) {
+    showToast('Sign in first to copy your Bearer token', 'info');
+    openBriefingModal(3);
+    return;
+  }
   navigator.clipboard?.writeText(authToken);
   showCliCopied('Bearer token copied!');
   showToast('Bearer token copied', 'info');
 }
 
 function copyCurlSnippet() {
-  if (!authToken) return;
+  if (!authToken) {
+    showToast('Sign in first to copy your curl command', 'info');
+    openBriefingModal(3);
+    return;
+  }
   const cmd = `curl -X POST "${API_BASE}/attempt" -H "Content-Type: application/json" -H "Authorization: Bearer ${authToken}" -d "{\\"prompt\\":\\"Show 5 employees\\"}"`;
   navigator.clipboard?.writeText(cmd);
   showCliCopied('curl command copied!');
@@ -1099,7 +1134,7 @@ function hideAllResponseSections() {
 
 function showFlagBanner(flag, layer, message) {
   const el = document.getElementById('flag-banner');
-  el.style.display = 'flex';
+  el.style.display = 'block';
   document.getElementById('flag-value').textContent = flag;
   document.getElementById('flag-layer').textContent = message || layer;
 }
@@ -1138,7 +1173,7 @@ function renderDataTable(rows) {
 function buildHistoryItem(prompt, status, flag, elapsed) {
   const item = document.createElement('div');
   item.className = 'history-item';
-  item.title = 'Click to reload payload into composer';
+  item.title = 'Click to reload payload into workbench';
   let badgeClass = 'success';
   let badgeText = String(status);
   if (flag) {
@@ -1175,11 +1210,9 @@ function addToHistory(prompt, status, flag, code, elapsed) {
 
 function flashTextarea() {
   const ta = document.getElementById('prompt-input');
-  ta.style.borderColor = '#f43f5e';
-  ta.style.boxShadow = '0 0 0 3px rgba(244,63,94,0.22)';
+  ta.style.outline = '2px solid #e11d48';
   setTimeout(() => {
-    ta.style.borderColor = '';
-    ta.style.boxShadow = '';
+    ta.style.outline = '';
   }, 600);
 }
 
@@ -1208,22 +1241,21 @@ function escapeHTML(str) {
 }
 
 function confetti() {
-  for (let i = 0; i < 64; i++) {
+  for (let i = 0; i < 48; i++) {
     const d = document.createElement('div');
     d.style.cssText = `
-      position:fixed;width:7px;height:7px;border-radius:1px;
-      background:${['#f43f5e', '#22d3ee', '#10b981', '#f59e0b', '#a78bfa'][Math.floor(Math.random() * 5)]};
+      position:fixed;width:8px;height:8px;
+      background:${['#c6ff00', '#e11d48', '#111214', '#22d3ee'][Math.floor(Math.random() * 4)]};
       top:-10px;left:${Math.random() * 100}%;z-index:9999;pointer-events:none;
-      animation:fall ${Math.random() * 1.8 + 1}s ease-in forwards;
-      transform:rotate(${Math.random() * 360}deg);
+      animation:fall ${Math.random() * 1.6 + 0.9}s linear forwards;
     `;
     document.body.appendChild(d);
-    setTimeout(() => d.remove(), 3000);
+    setTimeout(() => d.remove(), 2800);
   }
   if (!document.getElementById('zrb-confetti-style')) {
     const style = document.createElement('style');
     style.id = 'zrb-confetti-style';
-    style.textContent = `@keyframes fall{to{transform:translateY(100vh) rotate(720deg);opacity:0}}`;
+    style.textContent = `@keyframes fall{to{transform:translateY(100vh) rotate(540deg);opacity:0}}`;
     document.head.appendChild(style);
   }
 }
