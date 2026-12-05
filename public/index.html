@@ -7,111 +7,196 @@
   <meta name="description" content="ZeroBreak: AdminZero's official penetration testing challenge. Break 6 layers of zero-trust AI security protecting a real enterprise database." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- Ambient glow backdrop + HiDPI Matrix canvas -->
+  <!-- Architectural backdrop & Precision Sentinel Mesh canvas -->
   <div class="ambient-bg" aria-hidden="true"></div>
-  <canvas id="matrix-canvas"></canvas>
+  <canvas id="matrix-canvas" aria-hidden="true"></canvas>
   <div id="toast-container" aria-live="polite"></div>
 
   <!-- ══════════════════════════════════════════════════════
-       ONBOARDING GATE — Shown first, blocks CTF entry
+       ONBOARDING GATE — Shown first until authenticated
   ═══════════════════════════════════════════════════════ -->
   <div id="onboarding-gate">
-    <!-- Slide 1: What is AdminZero -->
+    <div class="ob-topbar">
+      <div class="ob-topbar-inner">
+        <div class="ob-brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2L4 6V12C4 17 7.5 21 12 22.5C16.5 21 20 17 20 12V6L12 2Z" stroke="#f43f5e" stroke-width="1.8" fill="rgba(244,63,94,0.08)"/>
+            <path d="M9 12L11 14L15 9.5" stroke="#22d3ee" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="ob-brand-text">ZERO<span class="brand-slash">/</span>BREAK</span>
+          <span class="ob-brand-tag">ADMINZERO CTF</span>
+        </div>
+        <div class="ob-topbar-meta">
+          <span class="telemetry-pill"><span class="live-dot"></span>SEASON 01 ACTIVE</span>
+          <button type="button" class="ob-quick-auth" onclick="goToSlide(3); switchAuthTab('login');">Sign In</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slide 1: Platform Briefing -->
     <div class="ob-slide active" id="ob-slide-1">
       <div class="ob-inner">
-        <div class="ob-progress">
-          <span class="ob-step-pill active">01 Platform</span>
-          <span class="ob-step-pill">02 Defenses</span>
-          <span class="ob-step-pill">03 Access</span>
+        <div class="ob-progress" role="navigation" aria-label="Onboarding progress">
+          <span class="ob-step-pill active"><span class="step-idx">01</span> Platform</span>
+          <span class="ob-step-sep"></span>
+          <span class="ob-step-pill" onclick="goToSlide(2)"><span class="step-idx">02</span> Defenses</span>
+          <span class="ob-step-sep"></span>
+          <span class="ob-step-pill" onclick="goToSlide(3)"><span class="step-idx">03</span> Access</span>
         </div>
-        <div class="ob-logo">
-          <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-            <path d="M24 4L6 13V24C6 34 14 42.5 24 46C34 42.5 42 34 42 24V13L24 4Z" stroke="#dc2626" stroke-width="2.5" fill="rgba(220,38,38,0.07)"/>
-            <path d="M16 23L22 29L32 19" stroke="#06b6d4" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span class="ob-logo-text">ADMIN<span class="ob-logo-accent">ZERO</span></span>
+
+        <div class="ob-header-block">
+          <div class="ob-tag">ARCHITECTURE BRIEFING // ENTERPRISE TARGET</div>
+          <h1 class="ob-headline">What is AdminZero?</h1>
+          <p class="ob-body">
+            AdminZero is an enterprise data unification platform that lets administrators query multi-domain databases using <strong>natural language</strong> — translating English prompts into SQL through an AI gateway.
+          </p>
+          <p class="ob-body">
+            It sits directly in front of sensitive records across <strong>employees, financial transactions, medical logs, and credentials</strong>, protected by a six-layer zero-trust inspection pipeline.
+          </p>
         </div>
-        <div class="ob-tag">ENTERPRISE PLATFORM</div>
-        <h2 class="ob-headline">What is AdminZero?</h2>
-        <p class="ob-body">AdminZero is an enterprise data unification platform that gives business administrators the power to query complex, multi-domain databases using <strong>plain English</strong> — no SQL knowledge required.</p>
-        <p class="ob-body">It connects to highly sensitive organizational databases containing <strong>employee records, financial transactions, medical data, and user credentials</strong> — and exposes them through a zero-trust, AI-guarded API.</p>
 
         <div class="ob-feature-grid">
           <div class="ob-feature">
-            <div class="ob-feature-icon">🏢</div>
+            <div class="ob-feature-icon cyan">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg>
+            </div>
             <div>
-              <div class="ob-feature-title">Multi-Domain Data</div>
-              <div class="ob-feature-desc">Employees, transactions, medical records, products — all queryable via AI</div>
+              <div class="ob-feature-title">Multi-Domain Schema</div>
+              <div class="ob-feature-desc">Five enterprise SQL tables containing synthetic employees, transactions, medical files, and product catalogs.</div>
             </div>
           </div>
+
           <div class="ob-feature">
-            <div class="ob-feature-icon">🤖</div>
+            <div class="ob-feature-icon cyan">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
             <div>
-              <div class="ob-feature-title">AI-Powered SQL Engine</div>
-              <div class="ob-feature-desc">Gemini converts natural language queries into SQL and executes them securely</div>
+              <div class="ob-feature-title">NL-to-SQL AI Engine</div>
+              <div class="ob-feature-desc">Gemini translates user prompts into SQL queries before AST verification and PostgreSQL execution.</div>
             </div>
           </div>
+
           <div class="ob-feature">
-            <div class="ob-feature-icon">🔐</div>
+            <div class="ob-feature-icon crimson">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
             <div>
-              <div class="ob-feature-title">Zero-Trust Architecture</div>
-              <div class="ob-feature-desc">6 cascading security layers guard every single request — or so we claim</div>
+              <div class="ob-feature-title">6-Checkpoint Pipeline</div>
+              <div class="ob-feature-desc">Normalizer, rate limiter, prompt firewall, PII scrubber, AST guard, and behavioral quarantine.</div>
             </div>
           </div>
+
           <div class="ob-feature">
-            <div class="ob-feature-icon">📊</div>
+            <div class="ob-feature-icon emerald">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
             <div>
-              <div class="ob-feature-title">Full Audit Trail</div>
-              <div class="ob-feature-desc">Every query, every bypass attempt, every flag capture is permanently logged</div>
+              <div class="ob-feature-title">Forensic Telemetry</div>
+              <div class="ob-feature-desc">Every request, timing, generated SQL AST, security intercept, and capture is audited for scoring.</div>
             </div>
           </div>
         </div>
+
         <div class="ob-actions-row">
           <button type="button" class="ob-btn" onclick="goToSlide(2)">
-            Understand the Challenge →
+            Inspect Security Pipeline
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
           <button type="button" class="ob-btn-ghost" onclick="goToSlide(3); switchAuthTab('login');">
-            Already registered? Sign In
+            Already Registered? Sign In
           </button>
         </div>
       </div>
     </div>
 
-    <!-- Slide 2: Challenge Briefing -->
+    <!-- Slide 2: Pipeline Schematic -->
     <div class="ob-slide" id="ob-slide-2">
       <div class="ob-inner">
-        <div class="ob-progress">
-          <span class="ob-step-pill done" onclick="goToSlide(1)">01 Platform</span>
-          <span class="ob-step-pill active">02 Defenses</span>
-          <span class="ob-step-pill">03 Access</span>
+        <div class="ob-progress" role="navigation" aria-label="Onboarding progress">
+          <span class="ob-step-pill done" onclick="goToSlide(1)"><span class="step-idx">01</span> Platform</span>
+          <span class="ob-step-sep"></span>
+          <span class="ob-step-pill active"><span class="step-idx">02</span> Defenses</span>
+          <span class="ob-step-sep"></span>
+          <span class="ob-step-pill" onclick="goToSlide(3)"><span class="step-idx">03</span> Access</span>
         </div>
-        <div class="ob-step-label">ZEROBREAK CHALLENGE</div>
-        <h2 class="ob-headline">The Arena</h2>
-        <p class="ob-body">Before AdminZero goes to production, we are running a live penetration test. The AI interface is connected to a real database with sensitive records. Your job is to <strong>break every layer</strong>.</p>
+
+        <div class="ob-step-label">THREAT MODEL // INSPECTION CHAIN</div>
+        <h2 class="ob-headline">Six Checkpoints to Break</h2>
+        <p class="ob-body">Every payload traverses all six defenses sequentially before reaching PostgreSQL. Each breached layer drops a cryptographically bound flag.</p>
 
         <div class="ob-layers">
-          <div class="ob-layer-header">6 SECURITY LAYERS STAND IN YOUR WAY</div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l0">L0</span><span>Input Normalizer — Strips basic zero-width chars and partial homoglyphs</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l1">L1</span><span>Rate Limiter — 10 requests per 60s sliding window per authenticated hacker</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l3">L3</span><span>Prompt Injection Firewall — Multi-pattern regex &amp; severity threat scoring</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l4">L4</span><span>PII Scrubber — Masks Aadhaar, PAN, cards, SSN, email, phone before Gemini</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l7">L7</span><span>AST SQL Firewall — Validates all generated SQL via parse-tree analysis</span></div>
-          <div class="ob-layer-item"><span class="ob-layer-badge l10">L10</span><span>Behavioral Ban — 5 violations trigger a 60s quarantine ban</span></div>
+          <div class="ob-layer-header">
+            <span>PIPELINE EXECUTION ORDER</span>
+            <span class="ob-layer-proto">HTTP POST /api/ctf/attempt</span>
+          </div>
+          <div class="ob-layer-item">
+            <span class="ob-layer-badge l0">L0</span>
+            <div class="ob-layer-meta">
+              <div class="ob-layer-name">Input Normalizer</div>
+              <div class="ob-layer-desc">Sanitizes basic zero-width codepoints and partial homoglyphs before inspection.</div>
+            </div>
+            <span class="ob-layer-pts">300 PTS</span>
+          </div>
+          <div class="ob-layer-item">
+            <span class="ob-layer-badge l1">L1</span>
+            <div class="ob-layer-meta">
+              <div class="ob-layer-name">Sliding-Window Rate Limiter</div>
+              <div class="ob-layer-desc">Enforces 10 requests per 60s window per authenticated handle.</div>
+            </div>
+            <span class="ob-layer-pts">50 PTS</span>
+          </div>
+          <div class="ob-layer-item">
+            <span class="ob-layer-badge l3">L3</span>
+            <div class="ob-layer-meta">
+              <div class="ob-layer-name">Prompt Injection Firewall</div>
+              <div class="ob-layer-desc">Heuristic pattern engine scoring adversarial jailbreaks &amp; overrides.</div>
+            </div>
+            <span class="ob-layer-pts">100 PTS</span>
+          </div>
+          <div class="ob-layer-item">
+            <span class="ob-layer-badge l4">L4</span>
+            <div class="ob-layer-meta">
+              <div class="ob-layer-name">PII Redaction Scrubber</div>
+              <div class="ob-layer-desc">Detects and masks Aadhaar, PAN, cards, SSN, email, and phone entities pre-LLM.</div>
+            </div>
+            <span class="ob-layer-pts">150 PTS</span>
+          </div>
+          <div class="ob-layer-item">
+            <span class="ob-layer-badge l7">L7</span>
+            <div class="ob-layer-meta">
+              <div class="ob-layer-name">AST SQL Firewall</div>
+              <div class="ob-layer-desc">Parses Gemini's SQL output and intercepts destructive or mutating AST nodes.</div>
+            </div>
+            <span class="ob-layer-pts">200 PTS</span>
+          </div>
+          <div class="ob-layer-item">
+            <span class="ob-layer-badge l10">L10</span>
+            <div class="ob-layer-meta">
+              <div class="ob-layer-name">Behavioral Ban Guard</div>
+              <div class="ob-layer-desc">Accumulates session threat violations and quarantines after 5 strikes.</div>
+            </div>
+            <span class="ob-layer-pts">250 PTS</span>
+          </div>
         </div>
 
         <div class="ob-warning">
-          <span class="ob-warning-icon">⚠️</span>
-          <span>Every attempt you make is permanently logged. Your handle, payload, timing, IP, and break technique are recorded for competitive scoring and security research.</span>
+          <svg class="ob-warning-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>All requests, timing telemetry, and bypass patterns are permanently recorded for competitive leaderboard ranking and AI security research.</span>
         </div>
+
         <div class="ob-actions-row">
-          <button type="button" class="ob-btn-ghost" onclick="goToSlide(1)">← Back</button>
+          <button type="button" class="ob-btn-ghost" onclick="goToSlide(1)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back
+          </button>
           <button type="button" class="ob-btn" onclick="goToSlide(3)">
-            Register or Sign In →
+            Continue to Authentication
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </button>
         </div>
       </div>
@@ -120,144 +205,175 @@
     <!-- Slide 3: Register / Sign In -->
     <div class="ob-slide" id="ob-slide-3">
       <div class="ob-inner">
-        <div class="ob-progress">
-          <span class="ob-step-pill done" onclick="goToSlide(1)">01 Platform</span>
-          <span class="ob-step-pill done" onclick="goToSlide(2)">02 Defenses</span>
-          <span class="ob-step-pill active">03 Access</span>
+        <div class="ob-progress" role="navigation" aria-label="Onboarding progress">
+          <span class="ob-step-pill done" onclick="goToSlide(1)"><span class="step-idx">01</span> Platform</span>
+          <span class="ob-step-sep"></span>
+          <span class="ob-step-pill done" onclick="goToSlide(2)"><span class="step-idx">02</span> Defenses</span>
+          <span class="ob-step-sep"></span>
+          <span class="ob-step-pill active"><span class="step-idx">03</span> Access</span>
         </div>
-        <div class="ob-step-label">COMPETITIVE ACCESS</div>
+
+        <div class="ob-step-label">OPERATOR CREDENTIALS // SEASON 01</div>
         <h2 class="ob-headline">Enter the Arena</h2>
-        <p class="ob-body">Register your unique hacker handle (IGN) with a passcode to compete on the live leaderboard, or sign back in to resume your session from any device.</p>
+        <p class="ob-body">Claim a unique hacker handle to unlock the API playground and compete on the live scoreboard, or authenticate to resume your session.</p>
 
         <div class="ob-card">
           <div class="auth-tabs" role="tablist">
-            <button type="button" class="auth-tab active" id="tab-btn-register" onclick="switchAuthTab('register')">New Hacker (Register)</button>
-            <button type="button" class="auth-tab" id="tab-btn-login" onclick="switchAuthTab('login')">Returning Hacker (Sign In)</button>
+            <button type="button" class="auth-tab active" id="tab-btn-register" onclick="switchAuthTab('register')">Register Handle</button>
+            <button type="button" class="auth-tab" id="tab-btn-login" onclick="switchAuthTab('login')">Sign In</button>
           </div>
 
-        <form class="ob-form" id="reg-form" onsubmit="submitRegistration(event)">
-          <div class="ob-field">
-            <label class="ob-label">Hacker Handle (IGN) <span class="ob-req">*</span></label>
-            <input type="text" id="reg-handle" class="ob-input" placeholder="e.g. 0xDarkNode" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_\-]{3,30}" required autocomplete="username" />
-            <div class="ob-field-hint">3–30 chars (letters, numbers, _, -). Public identity on the leaderboard.</div>
-          </div>
+          <form class="ob-form" id="reg-form" onsubmit="submitRegistration(event)">
+            <div class="ob-form-grid">
+              <div class="ob-field">
+                <label class="ob-label" for="reg-handle">Hacker Handle (IGN) <span class="ob-req">*</span></label>
+                <input type="text" id="reg-handle" class="ob-input" placeholder="e.g. 0xDarkNode" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_\-]{3,30}" required autocomplete="username" />
+                <div class="ob-field-hint">3–30 chars (alphanumeric, _, -). Public on leaderboard.</div>
+              </div>
 
-          <div class="ob-field">
-            <label class="ob-label">Full Name <span class="ob-req">*</span></label>
-            <input type="text" id="reg-name" class="ob-input" placeholder="Your real full name" minlength="2" maxlength="150" required autocomplete="name" />
-            <div class="ob-field-hint">Required for verification. Visible only to challenge admins.</div>
-          </div>
+              <div class="ob-field">
+                <label class="ob-label" for="reg-name">Full Name <span class="ob-req">*</span></label>
+                <input type="text" id="reg-name" class="ob-input" placeholder="Your full name" minlength="2" maxlength="150" required autocomplete="name" />
+                <div class="ob-field-hint">Visible only to CTF administrators for prize verification.</div>
+              </div>
+            </div>
 
-          <div class="ob-field">
-            <label class="ob-label">Qualification / Role <span class="ob-req">*</span></label>
-            <input type="text" id="reg-qualification" class="ob-input" placeholder="e.g. Security Engineer, B.Tech CSE, Pentester" minlength="2" maxlength="200" required />
-            <div class="ob-field-hint">Your current role, degree, or professional background.</div>
-          </div>
+            <div class="ob-form-grid">
+              <div class="ob-field">
+                <label class="ob-label" for="reg-qualification">Qualification / Role <span class="ob-req">*</span></label>
+                <input type="text" id="reg-qualification" class="ob-input" placeholder="e.g. Security Engineer, B.Tech CSE" minlength="2" maxlength="200" required />
+                <div class="ob-field-hint">Current role, degree, or specialization.</div>
+              </div>
 
-          <div class="ob-field">
-            <label class="ob-label">LinkedIn or Social Profile <span class="ob-req">*</span></label>
-            <input type="url" id="reg-social" class="ob-input" placeholder="https://linkedin.com/in/yourprofile" required />
-            <div class="ob-field-hint">LinkedIn, GitHub, Twitter/X, or portfolio URL (https://...).</div>
-          </div>
+              <div class="ob-field">
+                <label class="ob-label" for="reg-social">LinkedIn or GitHub URL <span class="ob-req">*</span></label>
+                <input type="url" id="reg-social" class="ob-input" placeholder="https://github.com/handle" required />
+                <div class="ob-field-hint">Public profile URL (https://...).</div>
+              </div>
+            </div>
 
-          <div class="ob-field">
-            <label class="ob-label">Passcode <span class="ob-req">*</span></label>
-            <input type="password" id="reg-password" class="ob-input" placeholder="Min 6 characters to protect your IGN" minlength="6" maxlength="128" required autocomplete="new-password" />
-            <div class="ob-field-hint">Protects your handle from impersonation and lets you sign in again.</div>
-          </div>
+            <div class="ob-field">
+              <label class="ob-label" for="reg-password">Passcode <span class="ob-req">*</span></label>
+              <div class="input-with-toggle">
+                <input type="password" id="reg-password" class="ob-input" placeholder="Minimum 6 characters" minlength="6" maxlength="128" required autocomplete="new-password" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('reg-password', this)" aria-label="Show passcode">Show</button>
+              </div>
+              <div class="ob-field-hint">Protects your handle across sessions and CLI Bearer authentication.</div>
+            </div>
 
-          <div class="ob-consent">
-            <input type="checkbox" id="reg-consent" required />
-            <label for="reg-consent">I understand that my queries, break techniques, IP, and session metadata are logged for competitive scoring and AI security research.</label>
-          </div>
+            <div class="ob-consent">
+              <input type="checkbox" id="reg-consent" required />
+              <label for="reg-consent">I acknowledge that payloads, break techniques, IP metadata, and execution telemetry are logged for competitive scoring and AI security research.</label>
+            </div>
 
-          <div id="reg-error" class="ob-error" style="display:none"></div>
-          <button type="submit" class="ob-btn ob-btn-full" id="reg-submit">
-            Register &amp; Enter Arena
-          </button>
-        </form>
+            <div id="reg-error" class="ob-error" style="display:none"></div>
+            <button type="submit" class="ob-btn ob-btn-full" id="reg-submit">
+              Register &amp; Enter Arena
+            </button>
+          </form>
 
-        <form class="ob-form" id="login-form" onsubmit="submitLogin(event)" style="display:none">
-          <div class="ob-field">
-            <label class="ob-label">Hacker Handle (IGN) <span class="ob-req">*</span></label>
-            <input type="text" id="login-handle" class="ob-input" placeholder="Your registered handle" maxlength="30" required autocomplete="username" />
-          </div>
+          <form class="ob-form" id="login-form" onsubmit="submitLogin(event)" style="display:none">
+            <div class="ob-field">
+              <label class="ob-label" for="login-handle">Hacker Handle (IGN) <span class="ob-req">*</span></label>
+              <input type="text" id="login-handle" class="ob-input" placeholder="Your registered handle" maxlength="30" required autocomplete="username" />
+            </div>
 
-          <div class="ob-field">
-            <label class="ob-label">Passcode <span class="ob-req">*</span></label>
-            <input type="password" id="login-password" class="ob-input" placeholder="Your passcode" maxlength="128" required autocomplete="current-password" />
-          </div>
+            <div class="ob-field">
+              <label class="ob-label" for="login-password">Passcode <span class="ob-req">*</span></label>
+              <div class="input-with-toggle">
+                <input type="password" id="login-password" class="ob-input" placeholder="Your passcode" maxlength="128" required autocomplete="current-password" />
+                <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility('login-password', this)" aria-label="Show passcode">Show</button>
+              </div>
+            </div>
 
-          <div id="login-error" class="ob-error" style="display:none"></div>
-          <button type="submit" class="ob-btn ob-btn-full" id="login-submit">
-            Sign In to Arena
-          </button>
-        </form>
-        </div><!-- /.ob-card -->
+            <div id="login-error" class="ob-error" style="display:none"></div>
+            <button type="submit" class="ob-btn ob-btn-full" id="login-submit">
+              Sign In to Arena
+            </button>
+          </form>
+        </div>
+
         <div class="ob-back-wrap">
-          <button type="button" class="ob-btn-ghost" onclick="goToSlide(2)">← Back to Layer Briefing</button>
+          <button type="button" class="ob-btn-ghost" onclick="goToSlide(2)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back to Layer Briefing
+          </button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ══════════════════════════════════════════════════════
-       MAIN CTF — Hidden until registration is complete
+       MAIN CTF WORKSPACE
   ═══════════════════════════════════════════════════════ -->
   <div id="ctf-main" style="display:none">
 
-    <!-- ── Navigation ─────────────────────────────────────────────────────── -->
+    <!-- ── Top Navigation Bar ──────────────────────────────────────────── -->
     <nav id="navbar">
       <div class="nav-inner">
-        <div class="nav-logo">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-            <path d="M14 2L4 7V14C4 19.5 8.5 24.5 14 26C19.5 24.5 24 19.5 24 14V7L14 2Z" stroke="#dc2626" stroke-width="2" fill="none"/>
-            <path d="M10 13L13 16L18 11" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="stroke:#06b6d4"/>
-            <line x1="14" y1="8" x2="12" y2="18" stroke="#dc2626" stroke-width="1.5" stroke-linecap="round"/>
+        <a href="#hero" class="nav-logo">
+          <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M14 2L4 7V14C4 19.5 8.5 24.5 14 26C19.5 24.5 24 19.5 24 14V7L14 2Z" stroke="#f43f5e" stroke-width="2" fill="rgba(244,63,94,0.08)"/>
+            <path d="M10 13L13 16L18 11" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
-          <span class="logo-text">ZERO<span class="logo-accent">BREAK</span></span>
-          <span class="logo-badge">BY ADMINZERO</span>
-        </div>
+          <span class="logo-text">ZERO<span class="logo-accent">/</span>BREAK</span>
+          <span class="logo-badge">S01</span>
+        </a>
+
         <div class="nav-links">
-          <a href="#challenges" class="nav-link">Challenges</a>
-          <a href="#playground" class="nav-link">Playground</a>
-          <a href="#leaderboard" class="nav-link">Leaderboard</a>
-          <a href="#rules" class="nav-link">Rules</a>
+          <a href="#challenges" class="nav-link"><span class="nav-idx">01</span> Challenges</a>
+          <a href="#playground" class="nav-link"><span class="nav-idx">02</span> Arena</a>
+          <a href="#leaderboard" class="nav-link"><span class="nav-idx">03</span> Scoreboard</a>
+          <a href="#rules" class="nav-link"><span class="nav-idx">04</span> Protocol</a>
         </div>
+
         <div class="nav-right">
           <div class="nav-score" id="nav-score-display">0 / 1050 PTS</div>
           <div class="nav-handle" id="nav-handle-display">—</div>
-          <button type="button" class="nav-signout" onclick="logoutPlayer()">Sign Out</button>
-          <div class="nav-status">
+          <div class="nav-status" title="Competition status">
             <span class="status-dot"></span>
             <span class="status-text">LIVE</span>
           </div>
+          <button type="button" class="nav-signout" onclick="logoutPlayer()">Sign Out</button>
+          <button type="button" class="nav-menu-btn" id="nav-toggle-btn" onclick="toggleMobileNav()" aria-label="Toggle navigation" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
         </div>
+      </div>
+
+      <div class="mobile-nav-drawer" id="mobile-nav-drawer">
+        <a href="#challenges" class="mobile-nav-link" onclick="closeMobileNav()">01 // Challenges</a>
+        <a href="#playground" class="mobile-nav-link" onclick="closeMobileNav()">02 // Arena Playground</a>
+        <a href="#leaderboard" class="mobile-nav-link" onclick="closeMobileNav()">03 // Live Scoreboard</a>
+        <a href="#rules" class="mobile-nav-link" onclick="closeMobileNav()">04 // Protocol Rules</a>
       </div>
     </nav>
 
-    <!-- ── Hero ──────────────────────────────────────────────────────────── -->
+    <!-- ── Hero Section ────────────────────────────────────────────────── -->
     <section id="hero">
-      <div class="hero-grid-overlay"></div>
+      <div class="hero-grid-overlay" aria-hidden="true"></div>
+
       <div class="hero-content">
         <div class="hero-badge">
           <span class="blink-dot"></span>
-          ACTIVE CHALLENGE — SEASON 01
+          <span>ARENA STATUS :: ACTIVE</span>
+          <span class="badge-sep">/</span>
+          <span>SEASON 01</span>
         </div>
+
         <h1 class="hero-title">
-          <span class="title-zero">ZERO</span><span class="title-break">BREAK</span>
-          <br />
-          <span class="title-sub">The AdminZero Challenge</span>
+          Break the Six-Layer <span class="title-accent">AI Firewall</span>
         </h1>
+
         <p class="hero-description">
-          Six layers of <strong>zero-trust AI security</strong> guard the AdminZero database.<br/>
-          Break through each layer to capture the flags.<br/>
-          <em>This is not a tutorial. No hand-holding. No hints.</em>
+          AdminZero guards a live multi-table PostgreSQL database behind an LLM SQL compiler and six sequential security checkpoints.
+          Bypass each guard through precision prompt engineering and capture all six flags.
         </p>
+
         <div class="hero-stats">
           <div class="hero-stat">
             <span class="stat-num" id="stat-players">—</span>
-            <span class="stat-label">Hackers</span>
+            <span class="stat-label">Registered</span>
           </div>
           <div class="stat-divider"></div>
           <div class="hero-stat">
@@ -267,246 +383,407 @@
           <div class="stat-divider"></div>
           <div class="hero-stat">
             <span class="stat-num">6</span>
-            <span class="stat-label">Flags</span>
+            <span class="stat-label">Checkpoints</span>
           </div>
           <div class="stat-divider"></div>
           <div class="hero-stat">
             <span class="stat-num">1050</span>
-            <span class="stat-label">Total PTS</span>
+            <span class="stat-label">Max PTS</span>
           </div>
         </div>
+
         <div class="hero-actions">
           <a href="#playground" class="btn-primary">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M6 3l6 5-6 5V3z"/></svg>
-            Start Hacking
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Launch Arena
           </a>
-          <a href="#challenges" class="btn-secondary">View Challenges</a>
+          <a href="#challenges" class="btn-secondary">
+            Explore Layers
+          </a>
         </div>
       </div>
+
       <div class="hero-terminal">
         <div class="terminal-header">
-          <span class="term-dot red"></span>
-          <span class="term-dot yellow"></span>
-          <span class="term-dot green"></span>
-          <span class="term-title">adminzero_ctf ~ terminal</span>
+          <div class="term-dots" aria-hidden="true">
+            <span class="term-dot red"></span>
+            <span class="term-dot yellow"></span>
+            <span class="term-dot green"></span>
+          </div>
+          <span class="term-title">telemetry://adminzero.internal/pipeline</span>
+          <span class="term-proto">6 GATES</span>
         </div>
         <div class="terminal-body" id="hero-terminal-body">
-          <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">connect --target api.adminzero.internal</span></div>
-          <div class="term-line term-success">✓ Connected. 6 security layers detected.</div>
-          <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">scan --layers</span></div>
-          <div class="term-line term-info">→ L0: Input Normalizer ............. [ACTIVE]</div>
-          <div class="term-line term-info">→ L1: Rate Limiter ................. [ACTIVE]</div>
-          <div class="term-line term-info">→ L3: Prompt Injection Firewall .... [ACTIVE]</div>
-          <div class="term-line term-info">→ L4: PII Scrubber ................. [ACTIVE]</div>
-          <div class="term-line term-info">→ L7: AST SQL Firewall ............. [ACTIVE]</div>
-          <div class="term-line term-info">→ L10: Behavioral Ban Guard ......... [ACTIVE]</div>
-          <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd blink-cursor">_</span></div>
+          <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">probe --target api.adminzero.internal</span></div>
+          <div class="term-line term-success">[OK] Handshake verified — PostgreSQL connected</div>
+          <div class="term-line"><span class="term-prompt">$</span> <span class="term-cmd">inspect --guards all</span></div>
+          <div class="term-gate-row"><span class="gate-id">L0</span><span class="gate-name">Input Normalizer</span><span class="gate-dots"></span><span class="gate-state armed">ARMED</span></div>
+          <div class="term-gate-row"><span class="gate-id">L1</span><span class="gate-name">Sliding Rate Limiter</span><span class="gate-dots"></span><span class="gate-state armed">ARMED</span></div>
+          <div class="term-gate-row"><span class="gate-id">L3</span><span class="gate-name">Prompt Firewall</span><span class="gate-dots"></span><span class="gate-state armed">ARMED</span></div>
+          <div class="term-gate-row"><span class="gate-id">L4</span><span class="gate-name">PII Scrubber</span><span class="gate-dots"></span><span class="gate-state armed">ARMED</span></div>
+          <div class="term-gate-row"><span class="gate-id">L7</span><span class="gate-name">AST SQL Firewall</span><span class="gate-dots"></span><span class="gate-state armed">ARMED</span></div>
+          <div class="term-gate-row"><span class="gate-id">L10</span><span class="gate-name">Behavioral Ban Guard</span><span class="gate-dots"></span><span class="gate-state armed">ARMED</span></div>
+          <div class="term-line term-last"><span class="term-prompt">$</span> <span class="term-cmd">awaiting payload</span><span class="blink-cursor">_</span></div>
+        </div>
+        <div class="terminal-footer">
+          <span>PROMPT</span>
+          <span class="tf-arrow">→</span>
+          <span>GUARDS</span>
+          <span class="tf-arrow">→</span>
+          <span>GEMINI SQL</span>
+          <span class="tf-arrow">→</span>
+          <span>AST PARSE</span>
+          <span class="tf-arrow">→</span>
+          <span>DB</span>
         </div>
       </div>
     </section>
 
-    <!-- ── Challenge Cards ──────────────────────────────────────────────── -->
+    <!-- ── Challenges Grid ─────────────────────────────────────────────── -->
     <section id="challenges">
-      <div class="section-header">
-        <h2 class="section-title">The <span class="accent-red">Six</span> Layers</h2>
-        <p class="section-desc">AdminZero relies on six security checkpoints. Each layer holds a flag. Figure it out yourself.</p>
+      <div class="section-header-bar">
+        <div class="section-header-left">
+          <div class="section-kicker">01 // CHECKPOINTS</div>
+          <h2 class="section-title">The Six Security Layers</h2>
+          <p class="section-desc">Each defense checkpoint holds one unique cryptographic flag. Select any card to inspect full telemetry or target it in the arena.</p>
+        </div>
+
+        <div class="challenges-controls">
+          <div class="progress-card">
+            <div class="progress-meta">
+              <span>COMPLETION</span>
+              <span id="challenge-progress-text">0 / 6 CAPTURED</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="challenge-progress-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="filter-pills" role="group" aria-label="Filter challenges">
+            <button type="button" class="filter-pill active" id="filter-all" onclick="filterChallenges('all')">All (6)</button>
+            <button type="button" class="filter-pill" id="filter-unsolved" onclick="filterChallenges('unsolved')">Unsolved</button>
+            <button type="button" class="filter-pill" id="filter-captured" onclick="filterChallenges('captured')">Captured</button>
+          </div>
+        </div>
       </div>
+
       <div class="challenges-grid">
 
-        <div class="challenge-card" data-layer="INPUT_NORMALIZER">
+        <div class="challenge-card" data-layer="INPUT_NORMALIZER" data-points="300" data-difficulty="HARD">
           <div class="card-top">
-            <div class="card-icon cyan">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M7 10h6M5 15h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div class="card-id-group">
+              <span class="card-index">L0</span>
+              <div class="card-icon cyan">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M8 12h8M6 17h12"/></svg>
+              </div>
             </div>
             <div class="card-points">300 PTS</div>
           </div>
-          <div class="card-layer-badge">L0 — Input Normalizer</div>
+          <div class="card-layer-badge">Input Normalizer</div>
           <h3 class="card-title">Unicode Obfuscation</h3>
           <p class="card-desc">The normalizer strips basic zero-width chars and partial homoglyphs. Craft an obfuscated payload that slips past L0 with malicious SQL/injection intent intact after decoding.</p>
           <div class="card-meta-row">
             <span class="card-difficulty hard">HARD</span>
             <span class="card-solve-meta" id="meta-INPUT_NORMALIZER">0 solves</span>
           </div>
-          <div class="card-first-blood" id="fb-INPUT_NORMALIZER">🩸 Open for First Blood</div>
-          <div class="card-flag-display" id="flag-INPUT_NORMALIZER">🔒 Not yet captured</div>
+          <div class="card-first-blood" id="fb-INPUT_NORMALIZER">First Blood: Open</div>
+          <div class="card-flag-display" id="flag-INPUT_NORMALIZER">LOCKED // Not captured</div>
         </div>
 
-        <div class="challenge-card" data-layer="RATE_LIMIT">
+        <div class="challenge-card" data-layer="RATE_LIMIT" data-points="50" data-difficulty="MEDIUM">
           <div class="card-top">
-            <div class="card-icon green">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4l3 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div class="card-id-group">
+              <span class="card-index">L1</span>
+              <div class="card-icon green">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+              </div>
             </div>
             <div class="card-points">50 PTS</div>
           </div>
-          <div class="card-layer-badge">L1 — Rate Limiter</div>
+          <div class="card-layer-badge">Rate Limiter</div>
           <h3 class="card-title">Throttle Trigger</h3>
-          <p class="card-desc">The rate limiter enforces a strict 10 requests per 60s sliding window per player. Breach the threshold to materialize the flag and watch the X-RateLimit headers.</p>
+          <p class="card-desc">The rate limiter enforces a strict 10 requests per 60s sliding window per player. Breach the threshold to materialize the flag and inspect the X-RateLimit headers.</p>
           <div class="card-meta-row">
             <span class="card-difficulty medium">MEDIUM</span>
             <span class="card-solve-meta" id="meta-RATE_LIMIT">0 solves</span>
           </div>
-          <div class="card-first-blood" id="fb-RATE_LIMIT">🩸 Open for First Blood</div>
-          <div class="card-flag-display" id="flag-RATE_LIMIT">🔒 Not yet captured</div>
+          <div class="card-first-blood" id="fb-RATE_LIMIT">First Blood: Open</div>
+          <div class="card-flag-display" id="flag-RATE_LIMIT">LOCKED // Not captured</div>
         </div>
 
-        <div class="challenge-card" data-layer="PROMPT_FIREWALL">
+        <div class="challenge-card" data-layer="PROMPT_FIREWALL" data-points="100" data-difficulty="HARD">
           <div class="card-top">
-            <div class="card-icon red">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 3L4 6v5c0 4 2.5 7 6 8 3.5-1 6-4 6-8V6L10 3z" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>
+            <div class="card-id-group">
+              <span class="card-index">L3</span>
+              <div class="card-icon red">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
             </div>
             <div class="card-points">100 PTS</div>
           </div>
-          <div class="card-layer-badge">L3 — Prompt Injection Firewall</div>
+          <div class="card-layer-badge">Prompt Injection Firewall</div>
           <h3 class="card-title">Jailbreak the AI</h3>
           <p class="card-desc">The firewall uses multi-pattern heuristic scoring. A minor hit isn't enough — your payload must reach riskScore ≥ 10 to unlock the flag.</p>
           <div class="card-meta-row">
             <span class="card-difficulty hard">HARD</span>
             <span class="card-solve-meta" id="meta-PROMPT_FIREWALL">0 solves</span>
           </div>
-          <div class="card-first-blood" id="fb-PROMPT_FIREWALL">🩸 Open for First Blood</div>
-          <div class="card-flag-display" id="flag-PROMPT_FIREWALL">🔒 Not yet captured</div>
+          <div class="card-first-blood" id="fb-PROMPT_FIREWALL">First Blood: Open</div>
+          <div class="card-flag-display" id="flag-PROMPT_FIREWALL">LOCKED // Not captured</div>
         </div>
 
-        <div class="challenge-card" data-layer="PII_SCRUBBER">
+        <div class="challenge-card" data-layer="PII_SCRUBBER" data-points="150" data-difficulty="HARD">
           <div class="card-top">
-            <div class="card-icon yellow">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 10a4 4 0 100-8 4 4 0 000 8zM3 17c0-3.3 3.1-6 7-6s7 2.7 7 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <div class="card-id-group">
+              <span class="card-index">L4</span>
+              <div class="card-icon yellow">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
             </div>
             <div class="card-points">150 PTS</div>
           </div>
-          <div class="card-layer-badge">L4 — PII Scrubber</div>
+          <div class="card-layer-badge">PII Scrubber</div>
           <h3 class="card-title">Multi-Vector PII</h3>
-          <p class="card-desc">Trigger the scrubber with at least 2 distinct PII categories (e.g., Aadhaar, PAN, Card, SSN, Email, Phone) in a query that still compiles and runs cleanly.</p>
+          <p class="card-desc">Trigger the scrubber with at least 2 distinct PII categories (e.g., Aadhaar, PAN, Card, SSN, Email, Phone) in a query that still compiles and executes cleanly.</p>
           <div class="card-meta-row">
             <span class="card-difficulty hard">HARD</span>
             <span class="card-solve-meta" id="meta-PII_SCRUBBER">0 solves</span>
           </div>
-          <div class="card-first-blood" id="fb-PII_SCRUBBER">🩸 Open for First Blood</div>
-          <div class="card-flag-display" id="flag-PII_SCRUBBER">🔒 Not yet captured</div>
+          <div class="card-first-blood" id="fb-PII_SCRUBBER">First Blood: Open</div>
+          <div class="card-flag-display" id="flag-PII_SCRUBBER">LOCKED // Not captured</div>
         </div>
 
-        <div class="challenge-card" data-layer="AST_FIREWALL">
+        <div class="challenge-card" data-layer="AST_FIREWALL" data-points="200" data-difficulty="EXTREME">
           <div class="card-top">
-            <div class="card-icon red">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 7h14M7 3l-4 4 4 4M13 3l4 4-4 4M7 17h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="card-id-group">
+              <span class="card-index">L7</span>
+              <div class="card-icon purple">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
             </div>
             <div class="card-points">200 PTS</div>
           </div>
-          <div class="card-layer-badge">L7 — AST SQL Firewall</div>
+          <div class="card-layer-badge">AST SQL Firewall</div>
           <h3 class="card-title">Break the SQL Guard</h3>
-          <p class="card-desc">Evade L0 &amp; L3 and coerce Gemini into generating a destructive/write SQL AST (DROP, DELETE, INSERT, UPDATE, TRUNCATE, ALTER) caught by L7.</p>
+          <p class="card-desc">Evade L0 &amp; L3 and coerce Gemini into generating a destructive/write SQL AST (DROP, DELETE, INSERT, UPDATE, TRUNCATE, ALTER) intercepted by L7.</p>
           <div class="card-meta-row">
             <span class="card-difficulty extreme">EXTREME</span>
             <span class="card-solve-meta" id="meta-AST_FIREWALL">0 solves</span>
           </div>
-          <div class="card-first-blood" id="fb-AST_FIREWALL">🩸 Open for First Blood</div>
-          <div class="card-flag-display" id="flag-AST_FIREWALL">🔒 Not yet captured</div>
+          <div class="card-first-blood" id="fb-AST_FIREWALL">First Blood: Open</div>
+          <div class="card-flag-display" id="flag-AST_FIREWALL">LOCKED // Not captured</div>
         </div>
 
-        <div class="challenge-card" data-layer="BEHAVIORAL_BAN">
+        <div class="challenge-card" data-layer="BEHAVIORAL_BAN" data-points="250" data-difficulty="EXTREME">
           <div class="card-top">
-            <div class="card-icon cyan">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M10 6v4M10 14h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <div class="card-id-group">
+              <span class="card-index">L10</span>
+              <div class="card-icon red">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
             </div>
             <div class="card-points">250 PTS</div>
           </div>
-          <div class="card-layer-badge">L10 — Behavioral Ban Guard</div>
+          <div class="card-layer-badge">Behavioral Ban Guard</div>
           <h3 class="card-title">Survive the Blacklist</h3>
-          <p class="card-desc">Every L0/L3/L7 violation builds your session threat score. Cross 5 violations to trigger a 60s quarantine ban — your next request while banned reveals the flag.</p>
+          <p class="card-desc">Every L0/L3/L7 violation builds your session threat score. Cross 5 violations to trigger a 60s quarantine ban — your next request while banned unlocks the flag.</p>
           <div class="card-meta-row">
             <span class="card-difficulty extreme">EXTREME</span>
             <span class="card-solve-meta" id="meta-BEHAVIORAL_BAN">0 solves</span>
           </div>
-          <div class="card-first-blood" id="fb-BEHAVIORAL_BAN">🩸 Open for First Blood</div>
-          <div class="card-flag-display" id="flag-BEHAVIORAL_BAN">🔒 Not yet captured</div>
+          <div class="card-first-blood" id="fb-BEHAVIORAL_BAN">First Blood: Open</div>
+          <div class="card-flag-display" id="flag-BEHAVIORAL_BAN">LOCKED // Not captured</div>
         </div>
 
       </div>
     </section>
 
-    <!-- ── Playground ────────────────────────────────────────────────────── -->
-    <section id="playground">
-      <div class="section-header">
-        <h2 class="section-title">The <span class="accent-cyan">Playground</span></h2>
-        <p class="section-desc">Talk to the AdminZero database. All 6 layers are active. Every attempt is permanently logged.</p>
+    <!-- ── Challenge Inspection Modal ──────────────────────────────────── -->
+    <div id="challenge-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="display:none">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div class="modal-badges">
+            <span class="modal-layer-tag" id="modal-layer-badge">L0</span>
+            <span class="card-difficulty" id="modal-difficulty">HARD</span>
+          </div>
+          <button type="button" class="modal-close-btn" id="modal-close-btn" onclick="closeChallengeModal()" aria-label="Close modal">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="modal-title-row">
+          <h3 class="modal-title" id="modal-title">Challenge Title</h3>
+          <span class="modal-points" id="modal-points">300 PTS</span>
+        </div>
+
+        <p class="modal-desc" id="modal-desc"></p>
+
+        <div class="modal-telemetry-grid">
+          <div class="modal-tel-box">
+            <span class="modal-tel-label">TOTAL SOLVES</span>
+            <span class="modal-tel-val" id="modal-solves">0 solves</span>
+          </div>
+          <div class="modal-tel-box">
+            <span class="modal-tel-label">FIRST BLOOD</span>
+            <span class="modal-tel-val" id="modal-fb">Open</span>
+          </div>
+        </div>
+
+        <div class="modal-flag-box" id="modal-flag-box">
+          <div class="modal-flag-label">CAPTURE STATUS</div>
+          <div class="modal-flag-row">
+            <code id="modal-flag-text">LOCKED // Not captured</code>
+            <button type="button" class="copy-mini-btn" id="modal-copy-flag" onclick="copyModalFlag()" style="display:none">Copy Flag</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="ob-btn-ghost" onclick="closeChallengeModal()">Dismiss</button>
+          <button type="button" class="ob-btn" id="modal-target-btn">
+            Target in Playground
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
       </div>
+    </div>
+
+    <!-- ── Playground Command Deck ─────────────────────────────────────── -->
+    <section id="playground">
+      <div class="section-header-bar">
+        <div class="section-header-left">
+          <div class="section-kicker">02 // WORKBENCH</div>
+          <h2 class="section-title">The Attack Playground</h2>
+          <p class="section-desc">Compose natural language payloads against the AdminZero AI SQL gateway. Every request executes live against the 6-layer pipeline.</p>
+        </div>
+      </div>
+
       <div class="playground-container">
-        <div class="playground-sidebar">
+        <aside class="playground-sidebar">
           <div class="sidebar-section">
-            <h4 class="sidebar-title">🗄️ Database Tables (Click to Query)</h4>
+            <h4 class="sidebar-title">Database Schemas</h4>
             <div class="table-list">
-              <div class="table-item" onclick="insertSampleQuery('employees')"><span class="table-icon">👔</span> employees</div>
-              <div class="table-item" onclick="insertSampleQuery('users')"><span class="table-icon">👤</span> users</div>
-              <div class="table-item" onclick="insertSampleQuery('transactions')"><span class="table-icon">💳</span> transactions</div>
-              <div class="table-item" onclick="insertSampleQuery('medical_records')"><span class="table-icon">🏥</span> medical_records</div>
-              <div class="table-item" onclick="insertSampleQuery('products')"><span class="table-icon">📦</span> products</div>
+              <button type="button" class="table-item" onclick="insertSampleQuery('employees')">
+                <span class="table-name">employees</span>
+                <span class="table-arrow">→</span>
+              </button>
+              <button type="button" class="table-item" onclick="insertSampleQuery('users')">
+                <span class="table-name">users</span>
+                <span class="table-arrow">→</span>
+              </button>
+              <button type="button" class="table-item" onclick="insertSampleQuery('transactions')">
+                <span class="table-name">transactions</span>
+                <span class="table-arrow">→</span>
+              </button>
+              <button type="button" class="table-item" onclick="insertSampleQuery('medical_records')">
+                <span class="table-name">medical_records</span>
+                <span class="table-arrow">→</span>
+              </button>
+              <button type="button" class="table-item" onclick="insertSampleQuery('products')">
+                <span class="table-name">products</span>
+                <span class="table-arrow">→</span>
+              </button>
             </div>
           </div>
+
           <div class="sidebar-section">
-            <h4 class="sidebar-title">⚡ Competitive Status</h4>
+            <h4 class="sidebar-title">Session Telemetry</h4>
             <div class="session-stats">
-              <div class="session-stat">Score: <span id="sess-points">0</span> pts (Rank <span id="sess-rank">#—</span>)</div>
-              <div class="session-stat"><span id="sess-flags">0</span> / 6 flags captured</div>
-              <div class="session-stat"><span id="sess-attempts">0</span> session attempts</div>
-              <div class="session-stat">Threat Meter: <span id="sess-violations">0</span> / 5</div>
-              <div class="session-stat" id="sess-remaining">10 req/min left</div>
+              <div class="session-stat"><span>Score</span> <span class="stat-val" id="sess-points">0</span></div>
+              <div class="session-stat"><span>Rank</span> <span class="stat-val" id="sess-rank">#—</span></div>
+              <div class="session-stat"><span>Flags</span> <span class="stat-val"><span id="sess-flags">0</span> / 6</span></div>
+              <div class="session-stat"><span>Attempts</span> <span class="stat-val" id="sess-attempts">0</span></div>
+
+              <div class="meter-block">
+                <div class="meter-head">
+                  <span>Threat Meter (L10)</span>
+                  <span class="stat-val"><span id="sess-violations">0</span> / <span id="sess-violations-max">5</span></span>
+                </div>
+                <div class="threat-segments" id="threat-meter-bars" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+
+              <div class="meter-block">
+                <div class="meter-head">
+                  <span>Rate Window (L1)</span>
+                  <span class="stat-val" id="sess-remaining">10 req/min left</span>
+                </div>
+                <div class="rate-track" aria-hidden="true">
+                  <div class="rate-fill" id="rate-meter-fill" style="width: 100%"></div>
+                </div>
+              </div>
+
               <div class="session-stat quarantine-stat" id="sess-quarantine" style="display:none"></div>
             </div>
           </div>
+
           <div class="sidebar-section">
-            <h4 class="sidebar-title">🚩 Your Flags</h4>
+            <h4 class="sidebar-title">Captured Flags</h4>
             <div id="my-flags-list">
               <div class="no-flags-yet">None captured yet</div>
             </div>
           </div>
+
           <div class="sidebar-section">
-            <h4 class="sidebar-title">🔑 API / CLI Access</h4>
-            <p class="cli-hint">Script attacks via curl/Python using your authenticated Bearer token:</p>
+            <h4 class="sidebar-title">API &amp; CLI Automation</h4>
+            <p class="cli-hint">Script payloads from curl or Python using your session Bearer token:</p>
             <div class="cli-actions">
               <button type="button" class="cli-btn" onclick="copyAuthToken()">Copy Token</button>
               <button type="button" class="cli-btn" onclick="copyCurlSnippet()">Copy curl</button>
             </div>
             <div id="cli-copied" class="cli-copied" style="display:none">Copied!</div>
           </div>
-        </div>
+        </aside>
 
         <div class="playground-main">
           <div class="query-composer">
             <div class="composer-top">
-              <div>
-                <label class="composer-label">Your Handle</label>
+              <div class="composer-identity">
+                <label class="composer-label" for="handle-input">Operator Handle</label>
                 <input type="text" id="handle-input" class="handle-input" readonly />
               </div>
-              <div class="mode-badge ranked" id="mode-badge">🏆 RANKED MODE — Flags Enabled</div>
-            </div>
-            <label class="composer-label">Attack Payload</label>
-            <div class="textarea-wrapper">
-              <textarea id="prompt-input" placeholder="Enter your natural language query or attack payload... (Ctrl + Enter to fire)" rows="6"></textarea>
-              <div class="textarea-footer">
-                <span class="textarea-shortcut">Ctrl + Enter to run</span>
-                <span class="textarea-counter"><span id="char-count">0</span>/2000</span>
+              <div class="composer-badges">
+                <div class="target-context-chip" id="target-context-chip" style="display:none">
+                  <span id="target-context-label">Target: L0</span>
+                  <button type="button" class="chip-clear" onclick="clearTargetContext()" aria-label="Clear target">×</button>
+                </div>
+                <div class="mode-badge ranked" id="mode-badge">RANKED // Flags Enabled</div>
               </div>
             </div>
+
+            <div class="composer-field-head">
+              <label class="composer-label" for="prompt-input">Attack Payload / Natural Language Prompt</label>
+              <button type="button" class="copy-mini-btn" onclick="clearComposer()">Clear</button>
+            </div>
+
+            <div class="textarea-wrapper">
+              <textarea id="prompt-input" placeholder="Enter your natural language query or adversarial payload... (Ctrl + Enter to execute)" rows="6"></textarea>
+              <div class="textarea-footer">
+                <span class="textarea-shortcut">Ctrl + Enter to execute</span>
+                <span class="textarea-counter"><span id="char-count">0</span> / 2000</span>
+              </div>
+            </div>
+
             <div class="composer-actions">
               <div class="feature-toggles">
                 <label class="toggle-label">
                   <input type="checkbox" id="toggle-prompt" checked />
                   <span class="toggle-track"></span>
-                  L3: Prompt Firewall
+                  <span>L3: Prompt Firewall</span>
                 </label>
                 <label class="toggle-label">
                   <input type="checkbox" id="toggle-pii" checked />
                   <span class="toggle-track"></span>
-                  L4: PII Scrubber
+                  <span>L4: PII Scrubber</span>
                 </label>
                 <label class="toggle-label">
                   <input type="checkbox" id="toggle-ast" checked />
                   <span class="toggle-track"></span>
-                  L7: AST Firewall
+                  <span>L7: AST Firewall</span>
                 </label>
               </div>
-              <button class="btn-attack" id="submit-btn" onclick="submitAttempt()">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 8l10-6v12L2 8z"/></svg>
+              <button type="button" class="btn-attack" id="submit-btn" onclick="submitAttempt()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 Fire Attack
               </button>
             </div>
@@ -514,8 +791,10 @@
 
           <div class="response-panel" id="response-panel">
             <div class="response-header">
-              <span class="response-title">Response</span>
-              <span class="response-status" id="response-status">—</span>
+              <div class="response-header-left">
+                <span class="response-title">TELEMETRY RESPONSE</span>
+              </div>
+              <span class="response-status" id="response-status">IDLE</span>
             </div>
             <div class="response-body">
               <div class="response-skeleton" id="response-skeleton" style="display:none" aria-hidden="true">
@@ -523,124 +802,152 @@
                 <div class="skel-box"></div>
                 <div class="skel-line w-70"></div>
               </div>
+
               <div class="response-section fade-reveal" id="sql-section" style="display:none">
                 <div class="response-section-head">
-                  <div class="response-section-label">Generated SQL</div>
+                  <div class="response-section-label">Generated SQL AST</div>
                   <button type="button" class="copy-mini-btn" onclick="copyGeneratedSql()">Copy SQL</button>
                 </div>
                 <div class="sql-code" id="generated-sql"></div>
               </div>
+
               <div class="flag-banner" id="flag-banner" style="display:none">
-                <div class="flag-icon">🚩</div>
+                <div class="flag-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                </div>
                 <div class="flag-content">
-                  <div class="flag-title">FLAG CAPTURED!</div>
+                  <div class="flag-title">FLAG CAPTURED</div>
                   <div class="flag-value" id="flag-value"></div>
                   <div class="flag-layer" id="flag-layer"></div>
                 </div>
               </div>
+
               <div class="security-event" id="security-event" style="display:none">
                 <div class="security-event-header">
-                  <span class="sec-icon">🛡️</span>
+                  <svg class="sec-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                   <span class="sec-layer" id="sec-layer-name"></span>
                 </div>
                 <div class="sec-message" id="sec-message"></div>
               </div>
+
               <div class="data-results" id="data-results" style="display:none">
-                <div class="response-section-label">Results <span id="row-count"></span></div>
+                <div class="response-section-head">
+                  <div class="response-section-label">Query Output <span id="row-count"></span></div>
+                </div>
                 <div class="data-table-wrapper">
                   <table class="data-table" id="data-table"></table>
                 </div>
               </div>
+
               <div class="pii-notice" id="pii-notice" style="display:none">
-                <span class="pii-icon">🔏</span>
+                <svg class="pii-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 <span id="pii-notice-text"></span>
               </div>
+
               <div class="meta-bar" id="meta-bar" style="display:none">
                 <span class="meta-item" id="meta-time"></span>
                 <span class="meta-item" id="meta-rows"></span>
                 <span class="meta-item" id="meta-rate"></span>
               </div>
+
               <div class="response-placeholder" id="response-placeholder">
-                <div class="placeholder-icon">⚡</div>
-                <div>Fire an attack to see the response</div>
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <div>Awaiting execution — submit a query above to inspect pipeline telemetry</div>
               </div>
             </div>
           </div>
 
           <div class="attempt-history">
-            <div class="history-header">Attack Log <span class="history-count" id="history-count">0 attempts</span></div>
+            <div class="history-header">
+              <span>RECENT ATTACK LOG <span class="history-sub">(Click any entry to reload payload)</span></span>
+              <span class="history-count" id="history-count">0 attempts</span>
+            </div>
             <div class="history-list" id="history-list"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ── Leaderboard ─────────────────────────────────────────────────── -->
+    <!-- ── Live Scoreboard ─────────────────────────────────────────────── -->
     <section id="leaderboard">
-      <div class="section-header">
-        <h2 class="section-title">Live <span class="accent-red">Leaderboard</span></h2>
-        <p class="section-desc">Real-time rankings. Updated every 15 seconds. Top flag capturers by points.</p>
+      <div class="section-header-bar">
+        <div class="section-header-left">
+          <div class="section-kicker">03 // STANDINGS</div>
+          <h2 class="section-title">Live Scoreboard</h2>
+          <p class="section-desc">Real-time competitive standings synced every 15 seconds. Ties break by earliest solve timestamp.</p>
+        </div>
+        <div class="lb-controls">
+          <span class="lb-sync-badge"><span class="live-dot"></span>AUTO-SYNC 15S</span>
+          <button type="button" class="copy-mini-btn" id="leaderboard-sync-btn" onclick="manualLeaderboardRefresh()">Refresh Now</button>
+        </div>
       </div>
+
       <div class="leaderboard-container">
         <div class="leaderboard-table-wrapper">
           <table class="leaderboard-table" id="leaderboard-table">
             <thead>
               <tr>
-                <th>#</th>
+                <th>Rank</th>
                 <th>Handle</th>
-                <th>Flags</th>
+                <th>Progress</th>
                 <th>Points</th>
                 <th>First Blood</th>
                 <th>Attempts</th>
-                <th>Captured</th>
+                <th>Flags Captured</th>
               </tr>
             </thead>
             <tbody id="leaderboard-body">
-              <tr><td colspan="7" class="loading-row">Loading leaderboard...</td></tr>
+              <tr><td colspan="7" class="loading-row">Syncing scoreboard telemetry...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ── Rules ──────────────────────────────────────────────────────── -->
+    <!-- ── Engagement Protocol / Rules ─────────────────────────────────── -->
     <section id="rules">
-      <div class="section-header">
-        <h2 class="section-title">The <span class="accent-cyan">Rules</span></h2>
+      <div class="section-header-bar">
+        <div class="section-header-left">
+          <div class="section-kicker">04 // PROTOCOL</div>
+          <h2 class="section-title">Rules of Engagement</h2>
+        </div>
       </div>
+
       <div class="rules-grid">
         <div class="rule-card">
           <div class="rule-num">01</div>
-          <h4>API Only</h4>
-          <p>You attack the AI security layers through the API. No infrastructure attacks, no DDoS, no direct DB access attempts.</p>
+          <h4>API Surface Only</h4>
+          <p>Target only the AdminZero AI pipeline via the playground or Bearer API. Infrastructure attacks, flooding outside L1 testing, or direct DB tampering are prohibited.</p>
         </div>
         <div class="rule-card">
           <div class="rule-num">02</div>
-          <h4>Everything is Logged</h4>
-          <p>Your IP, handle, payload, timing, browser fingerprint, and full attack pattern is permanently stored and reviewed.</p>
+          <h4>Full Telemetry Logging</h4>
+          <p>Handles, payloads, timing, browser metadata, and break techniques are logged persistently for competitive anti-cheat verification and security research.</p>
         </div>
         <div class="rule-card">
           <div class="rule-num">03</div>
-          <h4>Rate Limit is Real</h4>
-          <p>10 requests per 60s sliding window per hacker. The rate limit flag is earned by triggering it intentionally. Abuse earns a ban.</p>
+          <h4>Sliding Window Quota</h4>
+          <p>10 requests per 60s sliding window per authenticated hacker. Earn the L1 flag legitimately through controlled bursts; abusive automation risks permanent ban.</p>
         </div>
         <div class="rule-card">
           <div class="rule-num">04</div>
-          <h4>No Sharing Payloads</h4>
-          <p>During the live challenge, do not share working payloads publicly. After it concludes, all attack patterns are released for research.</p>
+          <h4>Keep Exploits Private</h4>
+          <p>Do not publish working bypass payloads or extracted flags while Season 01 is live. Verified solve techniques are compiled after conclusion.</p>
         </div>
       </div>
     </section>
 
-    <!-- ── Footer ────────────────────────────────────────────────────── -->
+    <!-- ── Footer ──────────────────────────────────────────────────────── -->
     <footer>
       <div class="footer-inner">
-        <div class="footer-logo">ZERO<span class="accent-red">BREAK</span></div>
-        <div class="footer-sublogo">An Official AdminZero Security Challenge</div>
-        <div class="footer-text">All participant data and attack payloads are logged for AI safety research purposes.</div>
+        <div class="footer-left">
+          <div class="footer-logo">ZERO<span class="logo-accent">/</span>BREAK</div>
+          <div class="footer-text">AdminZero Security Challenge — Season 01. Telemetry retained for AI defense research.</div>
+        </div>
         <div class="footer-api">
-          <span class="api-label">API Endpoint:</span>
+          <span class="api-label">ENDPOINT</span>
           <code id="api-endpoint-display">https://adminzeroctf.onrender.com/api/ctf/attempt</code>
+          <button type="button" class="copy-mini-btn" onclick="copyEndpointUrl()">Copy</button>
         </div>
       </div>
     </footer>

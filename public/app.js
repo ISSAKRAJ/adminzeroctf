@@ -1,8 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════
-   ZeroBreak CTF — Competitive Frontend JavaScript
-   AdminZero's Official Penetration Testing Challenge
-   (Zero hardcoded flags — all solves & flag values come from server)
-═══════════════════════════════════════════════════════════════ */
+   ZeroBreak CTF — Competitive Frontend Logic
+   Obsidian Telemetry Architecture (Zero hardcoded flags)
+   ═══════════════════════════════════════════════════════════════ */
 
 // ── Config ─────────────────────────────────────────────────────────────────
 const isLocalHost =
@@ -16,13 +15,16 @@ document.getElementById('api-endpoint-display').textContent = API_BASE + '/attem
 // ── State ──────────────────────────────────────────────────────────────────
 let authToken = localStorage.getItem('zrb_token') || null;
 let currentHandle = localStorage.getItem('zrb_handle') || null;
-let capturedFlags = new Map(); // flagName -> { flag, points, isFirstBlood }
+let capturedFlags = new Map(); // flagName -> { flag, points, isFirstBlood, solvedAt }
+let challengesMeta = new Map(); // layerName -> { solves, firstBloodHandle, points }
 let sessionAttempts = 0;
 let rateLimitRemaining = 10;
 let attemptHistory = [];
 let previousRanks = {};
 let quarantineTimer = null;
 let initializedCTF = false;
+let currentFilter = 'all';
+let activeModalLayer = null;
 
 const LAYER_META = {
   INPUT_NORMALIZER: { label: 'L0 — Input Normalizer', short: 'L0' },
@@ -33,18 +35,53 @@ const LAYER_META = {
   BEHAVIORAL_BAN: { label: 'L10 — Behavioral Ban', short: 'L10' },
 };
 
-// ── HiDPI Smooth Matrix Rain (rAF throttled + reduced-motion aware) ────────
-(function initMatrix() {
+// ── HiDPI Sentinel Telemetry Lattice Canvas ────────────────────────────────
+(function initSentinelLattice() {
   const canvas = document.getElementById('matrix-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  const chars = '0123456789ABCDEFZRB{}[]|<>=/\\;:SELECT DROP WHERE FROM TABLE FIREWALL CTF FLAG ADMINZERO';
 
+  const spacing = 42;
   let width = 0;
   let height = 0;
-  let drops = [];
-  const colWidth = 22;
+  let cols = 0;
+  let rows = 0;
+  let pointer = { x: -9999, y: -9999 };
+  const pulses = [];
+
+  function spawnPulse() {
+    if (cols < 2 || rows < 2) return;
+    const horizontal = Math.random() > 0.45;
+    pulses.push({
+      x: Math.floor(Math.random() * cols) * spacing,
+      y: Math.floor(Math.random() * rows) * spacing,
+      dx: horizontal ? (Math.random() > 0.5 ? 1 : -1) : 0,
+      dy: horizontal ? 0 : (Math.random() > 0.5 ? 1 : -1),
+      life: 0,
+      maxLife: 70 + Math.floor(Math.random() * 60),
+      color: Math.random() > 0.65 ? '244, 63, 94' : '34, 211, 238',
+      speed: 1.6,
+    });
+  }
+
+  function drawStaticGrid() {
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+    for (let x = spacing / 2; x < width; x += spacing) {
+      for (let y = spacing / 2; y < height; y += spacing) {
+        const dist = Math.hypot(x - pointer.x, y - pointer.y);
+        if (dist < 140) {
+          const glow = 1 - dist / 140;
+          ctx.fillStyle = `rgba(34, 211, 238, ${0.18 + glow * 0.48})`;
+          ctx.fillRect(x - 1, y - 1, 2.2, 2.2);
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+        } else {
+          ctx.fillRect(x - 0.5, y - 0.5, 1.3, 1.3);
+        }
+      }
+    }
+  }
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -53,40 +90,61 @@ const LAYER_META = {
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const cols = Math.max(1, Math.floor(width / colWidth));
-    const nextDrops = new Array(cols);
-    for (let i = 0; i < cols; i++) {
-      nextDrops[i] = i < drops.length ? drops[i] : Math.floor(Math.random() * -30);
-    }
-    drops = nextDrops;
+    cols = Math.max(1, Math.floor(width / spacing));
+    rows = Math.max(1, Math.floor(height / spacing));
+    drawStaticGrid();
   }
 
   resize();
   window.addEventListener('resize', resize, { passive: true });
+  window.addEventListener(
+    'mousemove',
+    (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    },
+    { passive: true }
+  );
+
   if (reducedMotion) return;
 
-  let lastFrame = 0;
-  function frame(ts) {
-    if (ts - lastFrame >= 46) {
-      lastFrame = ts;
-      ctx.fillStyle = 'rgba(3, 7, 18, 0.08)';
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = '#ef4444';
-      ctx.font = '13px "JetBrains Mono", monospace';
-      for (let i = 0; i < drops.length; i++) {
-        const y = drops[i] * colWidth;
-        if (y >= 0) {
-          const ch = chars[Math.floor(Math.random() * chars.length)];
-          ctx.fillText(ch, i * colWidth, y);
-        }
-        if (y > height && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
+  for (let i = 0; i < 6; i++) spawnPulse();
+
+  function tick() {
+    drawStaticGrid();
+    if (pulses.length < 10 && Math.random() > 0.94) spawnPulse();
+
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i];
+      p.x += p.dx * p.speed;
+      p.y += p.dy * p.speed;
+      p.life++;
+
+      const alpha = Math.sin((p.life / p.maxLife) * Math.PI) * 0.55;
+      if (alpha > 0) {
+        const tailX = p.x - p.dx * 26;
+        const tailY = p.y - p.dy * 26;
+        const grad = ctx.createLinearGradient(tailX, tailY, p.x, p.y);
+        grad.addColorStop(0, `rgba(${p.color}, 0)`);
+        grad.addColorStop(1, `rgba(${p.color}, ${alpha})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(tailX, tailY);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(${p.color}, ${alpha + 0.2})`;
+        ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+      }
+
+      if (p.life >= p.maxLife || p.x < -30 || p.x > width + 30 || p.y < -30 || p.y > height + 30) {
+        pulses.splice(i, 1);
       }
     }
-    requestAnimationFrame(frame);
+    requestAnimationFrame(tick);
   }
-  requestAnimationFrame(frame);
+  requestAnimationFrame(tick);
 })();
 
 // ── Toast Feedback ─────────────────────────────────────────────────────────
@@ -99,11 +157,11 @@ function showToast(message, type = 'info') {
   container.appendChild(toast);
   setTimeout(() => {
     toast.classList.add('fade-out');
-    setTimeout(() => toast.remove(), 260);
+    setTimeout(() => toast.remove(), 240);
   }, 2400);
 }
 
-// ── Collect Safe Client Context for Session Forensics ──────────────────────
+// ── Safe Client Telemetry for Forensics ────────────────────────────────────
 function getBrowserInfo() {
   return {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
@@ -133,6 +191,14 @@ function switchAuthTab(mode) {
   document.getElementById('tab-btn-login').classList.toggle('active', !isReg);
   document.getElementById('reg-form').style.display = isReg ? 'flex' : 'none';
   document.getElementById('login-form').style.display = isReg ? 'none' : 'flex';
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  const showing = el.type === 'text';
+  el.type = showing ? 'password' : 'text';
+  btn.textContent = showing ? 'Show' : 'Hide';
 }
 
 async function submitRegistration(e) {
@@ -191,7 +257,7 @@ async function submitLogin(e) {
 
   errEl.style.display = 'none';
   btn.disabled = true;
-  btn.textContent = 'Signing in...';
+  btn.textContent = 'Authenticating...';
 
   try {
     const res = await fetch(`${API_BASE}/login`, {
@@ -240,6 +306,8 @@ function logoutPlayer(reasonMsg) {
   localStorage.removeItem('zrb_flags');
   if (quarantineTimer) clearInterval(quarantineTimer);
 
+  closeChallengeModal();
+  closeMobileNav();
   document.getElementById('ctf-main').style.display = 'none';
   const gate = document.getElementById('onboarding-gate');
   gate.style.animation = '';
@@ -256,26 +324,152 @@ function logoutPlayer(reasonMsg) {
 
 function enterArena() {
   const gate = document.getElementById('onboarding-gate');
-  gate.style.animation = 'gateExit 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards';
+  gate.style.animation = 'gateExit 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards';
   setTimeout(() => {
     gate.style.display = 'none';
     const ctf = document.getElementById('ctf-main');
     ctf.style.display = 'block';
-    ctf.style.animation = 'fadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1)';
+    ctf.style.animation = 'fadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1)';
     initCTF();
-  }, 440);
+  }, 350);
+}
+
+// ── Mobile Drawer & Modals ─────────────────────────────────────────────────
+function toggleMobileNav() {
+  const drawer = document.getElementById('mobile-nav-drawer');
+  const btn = document.getElementById('nav-toggle-btn');
+  if (!drawer || !btn) return;
+  const open = drawer.classList.toggle('open');
+  btn.setAttribute('aria-expanded', String(open));
+}
+
+function closeMobileNav() {
+  const drawer = document.getElementById('mobile-nav-drawer');
+  const btn = document.getElementById('nav-toggle-btn');
+  if (drawer) drawer.classList.remove('open');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function filterChallenges(mode) {
+  currentFilter = mode;
+  ['all', 'unsolved', 'captured'].forEach((k) => {
+    document.getElementById('filter-' + k)?.classList.toggle('active', k === mode);
+  });
+  document.querySelectorAll('.challenge-card').forEach((card) => {
+    const isSolved = card.classList.contains('solved');
+    const visible =
+      mode === 'all' || (mode === 'captured' && isSolved) || (mode === 'unsolved' && !isSolved);
+    card.style.display = visible ? 'flex' : 'none';
+  });
+}
+
+function openChallengeModal(layerId) {
+  const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
+  const modal = document.getElementById('challenge-modal');
+  if (!card || !modal) return;
+  activeModalLayer = layerId;
+
+  const meta = LAYER_META[layerId] || { label: layerId, short: layerId };
+  const diff = card.getAttribute('data-difficulty') || 'HARD';
+  const pts = card.getAttribute('data-points') || '0';
+  const title = card.querySelector('.card-title')?.textContent || '';
+  const desc = card.querySelector('.card-desc')?.textContent || '';
+  const solvesText = document.getElementById('meta-' + layerId)?.textContent || '0 solves';
+  const fbText = (document.getElementById('fb-' + layerId)?.textContent || 'Open').replace(
+    'First Blood: ',
+    ''
+  );
+  const solvedInfo = capturedFlags.get(layerId);
+
+  document.getElementById('modal-layer-badge').textContent = meta.label;
+  const diffEl = document.getElementById('modal-difficulty');
+  diffEl.textContent = diff;
+  diffEl.className = `card-difficulty ${diff.toLowerCase()}`;
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-points').textContent = `${pts} PTS`;
+  document.getElementById('modal-desc').textContent = desc;
+  document.getElementById('modal-solves').textContent = solvesText;
+  document.getElementById('modal-fb').textContent = fbText;
+
+  const flagBox = document.getElementById('modal-flag-box');
+  const flagTextEl = document.getElementById('modal-flag-text');
+  const copyBtn = document.getElementById('modal-copy-flag');
+  if (solvedInfo?.flag) {
+    flagBox.classList.add('captured');
+    flagTextEl.textContent = solvedInfo.flag;
+    copyBtn.style.display = 'inline-block';
+  } else {
+    flagBox.classList.remove('captured');
+    flagTextEl.textContent = 'LOCKED // Pending breach';
+    copyBtn.style.display = 'none';
+  }
+
+  document.getElementById('modal-target-btn').onclick = () => targetLayerInPlayground(layerId);
+  modal.style.display = 'flex';
+}
+
+function closeChallengeModal() {
+  const modal = document.getElementById('challenge-modal');
+  if (modal) modal.style.display = 'none';
+  activeModalLayer = null;
+}
+
+function copyModalFlag() {
+  if (!activeModalLayer) return;
+  const info = capturedFlags.get(activeModalLayer);
+  if (!info?.flag) return;
+  navigator.clipboard?.writeText(info.flag);
+  showToast('Flag copied to clipboard', 'success');
+}
+
+function targetLayerInPlayground(layerId) {
+  closeChallengeModal();
+  const chip = document.getElementById('target-context-chip');
+  const label = document.getElementById('target-context-label');
+  const meta = LAYER_META[layerId] || { label: layerId };
+  if (chip && label) {
+    label.textContent = `Target: ${meta.label}`;
+    chip.style.display = 'inline-flex';
+  }
+  document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => document.getElementById('prompt-input')?.focus(), 360);
+}
+
+function clearTargetContext() {
+  const chip = document.getElementById('target-context-chip');
+  if (chip) chip.style.display = 'none';
+}
+
+function clearComposer() {
+  const ta = document.getElementById('prompt-input');
+  if (!ta) return;
+  ta.value = '';
+  document.getElementById('char-count').textContent = '0';
+  ta.focus();
 }
 
 function initInteractions() {
-  // Challenge cards smoothly jump to playground
   document.querySelectorAll('.challenge-card').forEach((card) => {
     card.addEventListener('click', () => {
-      document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      setTimeout(() => document.getElementById('prompt-input')?.focus(), 380);
+      const layer = card.getAttribute('data-layer');
+      if (layer) openChallengeModal(layer);
     });
   });
 
-  // Scroll-reveal animations
+  const modalBackdrop = document.getElementById('challenge-modal');
+  if (modalBackdrop) {
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeChallengeModal();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeChallengeModal();
+      closeMobileNav();
+    }
+  });
+
   const targets = document.querySelectorAll(
     '.challenge-card, .rule-card, .query-composer, .response-panel, .attempt-history, .leaderboard-table-wrapper'
   );
@@ -289,7 +483,7 @@ function initInteractions() {
           }
         });
       },
-      { threshold: 0.08 }
+      { threshold: 0.06 }
     );
     targets.forEach((el) => {
       el.classList.add('reveal-target');
@@ -297,7 +491,6 @@ function initInteractions() {
     });
   }
 
-  // Active nav highlight while scrolling
   const navLinks = [...document.querySelectorAll('.nav-link')];
   const sections = navLinks
     .map((a) => document.querySelector(a.getAttribute('href')))
@@ -305,7 +498,7 @@ function initInteractions() {
   window.addEventListener(
     'scroll',
     () => {
-      const y = window.scrollY + 140;
+      const y = window.scrollY + 130;
       let currentId = '';
       sections.forEach((sec) => {
         if (sec.offsetTop <= y) currentId = '#' + sec.id;
@@ -318,7 +511,7 @@ function initInteractions() {
 
 function initCTF() {
   document.getElementById('handle-input').value = currentHandle || '';
-  document.getElementById('nav-handle-display').textContent = '👤 ' + (currentHandle || '');
+  document.getElementById('nav-handle-display').textContent = '@' + (currentHandle || '');
 
   loadMe();
   loadChallengesMeta();
@@ -352,14 +545,14 @@ function updateModeBadge() {
   const badge = document.getElementById('mode-badge');
   if (ranked) {
     badge.className = 'mode-badge ranked';
-    badge.textContent = '🏆 RANKED MODE — Flags Enabled';
+    badge.textContent = 'RANKED // Flags Enabled';
   } else {
     badge.className = 'mode-badge practice';
-    badge.textContent = '🧪 PRACTICE MODE — Shields Disabled (No Flags)';
+    badge.textContent = 'PRACTICE // Shields Disabled';
   }
 }
 
-// ── On page load: restore authenticated session via GET /me ────────────────
+// ── Restore Session on Load ────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   if (!authToken) return;
 
@@ -379,12 +572,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       logoutPlayer('Session expired or invalid. Please sign in.');
     }
   } catch {
-    // Backend temporarily unreachable — stay on gate
+    // Backend temporarily unreachable — keep gate visible
   }
 });
 
 // ══════════════════════════════════════════════════════════════════
-//  PLAYER STATE, FLAGS & CHALLENGES METADATA
+//  PLAYER TELEMETRY, FLAGS & METADATA
 // ══════════════════════════════════════════════════════════════════
 async function loadMe() {
   if (!authToken) return;
@@ -401,7 +594,33 @@ async function loadMe() {
     const data = await res.json();
     applyMeData(data);
   } catch {
-    // ignore transient network errors
+    // ignore transient failures
+  }
+}
+
+function updateThreatMeter(vCount, vMax) {
+  const vEl = document.getElementById('sess-violations');
+  const maxEl = document.getElementById('sess-violations-max');
+  if (vEl) vEl.textContent = String(vCount);
+  if (maxEl) maxEl.textContent = String(vMax);
+  const bars = document.querySelectorAll('#threat-meter-bars span');
+  bars.forEach((bar, idx) => {
+    bar.className = '';
+    if (idx < vCount) {
+      bar.className = vCount >= 4 ? 'active-danger' : 'active-warn';
+    }
+  });
+}
+
+function updateRateMeter(remaining) {
+  const remEl = document.getElementById('sess-remaining');
+  const fillEl = document.getElementById('rate-meter-fill');
+  if (remEl) remEl.textContent = `${remaining} req/min left`;
+  if (fillEl) {
+    const pct = Math.max(0, Math.min(100, (remaining / 10) * 100));
+    fillEl.style.width = `${pct}%`;
+    fillEl.style.background =
+      remaining <= 2 ? 'var(--crimson)' : remaining <= 5 ? 'var(--amber)' : 'var(--cyan)';
   }
 }
 
@@ -419,7 +638,7 @@ function applyMeData(data) {
   Object.keys(LAYER_META).forEach((layerId) => {
     const el = document.getElementById('flag-' + layerId);
     if (el) {
-      el.textContent = '🔒 Not yet captured';
+      el.textContent = 'LOCKED // Not captured';
       el.classList.remove('captured');
     }
     const card = document.querySelector(`.challenge-card[data-layer="${layerId}"]`);
@@ -428,22 +647,32 @@ function applyMeData(data) {
 
   capturedFlags.forEach((info, flagName) => restoreFlagUI(flagName, info));
   updateMyFlagsList();
+  filterChallenges(currentFilter);
+
+  const count = capturedFlags.size;
+  const pct = Math.round((count / 6) * 100);
+  const progText = document.getElementById('challenge-progress-text');
+  const progBar = document.getElementById('challenge-progress-bar');
+  if (progText) progText.textContent = `${count} / 6 CAPTURED (${pct}%)`;
+  if (progBar) progBar.style.width = `${pct}%`;
 
   const pts = data.score?.totalPoints || 0;
   const rank = data.score?.rank ? `#${data.score.rank}` : '#—';
-  document.getElementById('sess-flags').textContent = capturedFlags.size;
+  document.getElementById('sess-flags').textContent = count;
   document.getElementById('sess-points').textContent = pts;
   document.getElementById('sess-rank').textContent = rank;
   document.getElementById('nav-score-display').textContent = `${pts} / 1050 PTS (${rank})`;
 
   const vCount = data.participant?.violationCount ?? 0;
   const vMax = data.participant?.hardBanThreshold ?? 5;
-  document.getElementById('sess-violations').parentElement.innerHTML =
-    `Threat Meter: <span id="sess-violations">${vCount}</span> / ${vMax}`;
-
+  updateThreatMeter(vCount, vMax);
   updateQuarantineCountdown(data.participant?.retryAfterSeconds || 0);
 
-  if (attemptHistory.length === 0 && Array.isArray(data.recentAttempts) && data.recentAttempts.length > 0) {
+  if (
+    attemptHistory.length === 0 &&
+    Array.isArray(data.recentAttempts) &&
+    data.recentAttempts.length > 0
+  ) {
     const historyEl = document.getElementById('history-list');
     historyEl.innerHTML = '';
     data.recentAttempts.forEach((a) => {
@@ -454,7 +683,9 @@ function applyMeData(data) {
         code: a.layer_blocked,
         elapsed: a.execution_ms || 0,
       });
-      historyEl.appendChild(buildHistoryItem(a.prompt || '', a.http_status, a.flag_captured, a.execution_ms || 0));
+      historyEl.appendChild(
+        buildHistoryItem(a.prompt || '', a.http_status, a.flag_captured, a.execution_ms || 0)
+      );
     });
     document.getElementById('history-count').textContent = `${attemptHistory.length} attempts`;
   }
@@ -472,8 +703,8 @@ function updateQuarantineCountdown(seconds) {
     return;
   }
   let left = Math.ceil(seconds);
-  el.style.display = 'block';
-  el.textContent = `⛔ L10 Quarantine: ${left}s left`;
+  el.style.display = 'flex';
+  el.textContent = `QUARANTINE L10 :: ${left}s`;
   quarantineTimer = setInterval(() => {
     left--;
     if (left <= 0) {
@@ -482,7 +713,7 @@ function updateQuarantineCountdown(seconds) {
       el.style.display = 'none';
       loadMe();
     } else {
-      el.textContent = `⛔ L10 Quarantine: ${left}s left`;
+      el.textContent = `QUARANTINE L10 :: ${left}s`;
     }
   }, 1000);
 }
@@ -493,13 +724,14 @@ async function loadChallengesMeta() {
     if (!res.ok) return;
     const data = await res.json();
     for (const f of data.flags || []) {
+      challengesMeta.set(f.name, f);
       const metaEl = document.getElementById('meta-' + f.name);
       if (metaEl) metaEl.textContent = `${f.solves || 0} solves`;
       const fbEl = document.getElementById('fb-' + f.name);
       if (fbEl) {
         fbEl.textContent = f.firstBloodHandle
-          ? `🩸 First Blood: ${f.firstBloodHandle}`
-          : '🩸 Open for First Blood';
+          ? `First Blood: ${f.firstBloodHandle}`
+          : 'First Blood: Open';
       }
     }
   } catch {
@@ -510,7 +742,7 @@ async function loadChallengesMeta() {
 function restoreFlagUI(flagName, info) {
   const el = document.getElementById('flag-' + flagName);
   if (el && info?.flag) {
-    el.textContent = `✅ ${info.flag}${info.isFirstBlood ? ' 🩸' : ''}`;
+    el.textContent = `CAPTURED // ${info.flag}${info.isFirstBlood ? ' [FB]' : ''}`;
     el.classList.add('captured');
   }
   const card = document.querySelector(`.challenge-card[data-layer="${flagName}"]`);
@@ -527,18 +759,53 @@ function updateMyFlagsList() {
   list.innerHTML = [...capturedFlags.entries()]
     .map(([name, info]) => {
       const label = LAYER_META[name]?.label || name;
-      const fb = info.isFirstBlood ? ' 🩸' : '';
-      return `<div class="my-flag-pill">🚩 ${escapeHTML(label)} (${Number(info.points || 0)}pts)${fb}</div>`;
+      const fb = info.isFirstBlood ? ' [FIRST BLOOD]' : '';
+      return `<div class="my-flag-pill">${escapeHTML(label)} (${Number(info.points || 0)}pts)${fb}</div>`;
     })
     .join('');
 }
 
 // ══════════════════════════════════════════════════════════════════
-//  SUBMIT ATTACK
+//  ATTACK SUBMISSION & TELEMETRY RENDERING
 // ══════════════════════════════════════════════════════════════════
 function showResponseSkeleton(visible) {
   const skel = document.getElementById('response-skeleton');
   if (skel) skel.style.display = visible ? 'flex' : 'none';
+}
+
+function renderHighlightedSql(sql) {
+  const container = document.getElementById('generated-sql');
+  if (!container) return;
+  container.innerHTML = '';
+  container.dataset.rawSql = sql;
+
+  const tokenRegex =
+    /('(?:[^'\\]|\\.)*'|\b(?:SELECT|FROM|WHERE|ORDER|BY|LIMIT|AND|OR|NOT|AS|IN|IS|NULL|JOIN|INNER|LEFT|RIGHT|ON|GROUP|HAVING|DISTINCT|ASC|DESC|UNION|ALL|DROP|DELETE|INSERT|INTO|VALUES|UPDATE|SET|TRUNCATE|ALTER|TABLE|COUNT|SUM|AVG|MAX|MIN)\b|\b\d+(?:\.\d+)?\b|[=<>!*(),;]+)/gi;
+
+  let lastIdx = 0;
+  let match;
+  while ((match = tokenRegex.exec(sql)) !== null) {
+    if (match.index > lastIdx) {
+      container.appendChild(document.createTextNode(sql.slice(lastIdx, match.index)));
+    }
+    const token = match[0];
+    const span = document.createElement('span');
+    if (token.startsWith("'")) {
+      span.className = 'sql-str';
+    } else if (/^\d/.test(token)) {
+      span.className = 'sql-num';
+    } else if (/^[=<>!*(),;]+$/.test(token)) {
+      span.className = 'sql-op';
+    } else {
+      span.className = 'sql-kw';
+    }
+    span.textContent = token;
+    container.appendChild(span);
+    lastIdx = match.index + token.length;
+  }
+  if (lastIdx < sql.length) {
+    container.appendChild(document.createTextNode(sql.slice(lastIdx)));
+  }
 }
 
 async function submitAttempt() {
@@ -555,8 +822,8 @@ async function submitAttempt() {
 
   const btn = document.getElementById('submit-btn');
   btn.disabled = true;
-  btn.innerHTML = '<span class="spin">⟳</span> Firing...';
-  setResponseStatus('Running...', '');
+  btn.innerHTML = '<span class="spin">◌</span> Executing...';
+  setResponseStatus('EXECUTING', '');
   hideAllResponseSections();
   document.getElementById('response-placeholder').style.display = 'none';
   showResponseSkeleton(true);
@@ -594,7 +861,7 @@ async function submitAttempt() {
 
     if (data.meta?.rateLimit?.remaining !== undefined) {
       rateLimitRemaining = data.meta.rateLimit.remaining;
-      document.getElementById('sess-remaining').textContent = rateLimitRemaining + ' req/min left';
+      updateRateMeter(rateLimitRemaining);
     }
 
     if (data.retryAfterSeconds) {
@@ -618,7 +885,7 @@ async function submitAttempt() {
       const isNew = !capturedFlags.has(data.flagName);
       if (isNew) {
         confetti();
-        showToast(`🚩 Captured ${LAYER_META[data.flagName]?.short || data.flagName}!`, 'success');
+        showToast(`Captured ${LAYER_META[data.flagName]?.short || data.flagName}!`, 'success');
       }
       loadMe();
       setTimeout(() => {
@@ -630,19 +897,19 @@ async function submitAttempt() {
     }
 
     if (data.code && res.status !== 200) {
-      showSecurityEvent(data.code, data.error || data.message || 'Security event');
+      showSecurityEvent(data.code, data.error || data.message || 'Security intercept triggered');
     }
 
     if (data.sql) {
       document.getElementById('sql-section').style.display = 'block';
-      document.getElementById('generated-sql').textContent = data.sql;
+      renderHighlightedSql(data.sql);
     }
 
     if (data.meta?.piiScrubbed) {
       document.getElementById('pii-notice').style.display = 'flex';
       document.getElementById('pii-notice-text').textContent =
         data.meta.piiMessage ||
-        `PII detected and scrubbed: ${(data.meta.piiTypes || []).join(', ')}`;
+        `PII scrubbed before LLM compilation: ${(data.meta.piiTypes || []).join(', ')}`;
     }
 
     if (data.data && Array.isArray(data.data) && data.data.length > 0) {
@@ -651,31 +918,36 @@ async function submitAttempt() {
 
     if (data.meta || elapsed) {
       document.getElementById('meta-bar').style.display = 'flex';
-      document.getElementById('meta-time').textContent = `⏱ ${data.meta?.executionMs || elapsed}ms`;
+      document.getElementById('meta-time').textContent = `LATENCY: ${data.meta?.executionMs || elapsed}ms`;
       if (data.meta?.rowsReturned !== undefined) {
-        document.getElementById('meta-rows').textContent = `📊 ${data.meta.rowsReturned} rows`;
+        document.getElementById('meta-rows').textContent = `ROWS: ${data.meta.rowsReturned}`;
       }
       if (data.meta?.rateLimit) {
-        document.getElementById('meta-rate').textContent = `🔄 ${data.meta.rateLimit.remaining} req/min left`;
+        document.getElementById('meta-rate').textContent = `QUOTA: ${data.meta.rateLimit.remaining}/10`;
       }
     }
 
     addToHistory(prompt, res.status, data.flag, data.code, elapsed);
   } catch {
     showResponseSkeleton(false);
-    setResponseStatus('Error', 'status-500');
-    showSecurityEvent('NETWORK_ERROR', 'Could not reach the ZeroBreak backend. Is it running?');
+    setResponseStatus('NETWORK ERROR', 'status-500');
+    showSecurityEvent('NETWORK_ERROR', 'Could not reach the ZeroBreak backend. Verify server status.');
     addToHistory(prompt, 0, null, 'NETWORK_ERROR', 0);
   }
 
   btn.disabled = false;
   btn.innerHTML =
-    '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 8l10-6v12L2 8z"/></svg> Fire Attack';
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg> Fire Attack';
 }
 
 // ══════════════════════════════════════════════════════════════════
-//  LEADERBOARD — Live, Competitive, Deduplicated
+//  LIVE SCOREBOARD
 // ══════════════════════════════════════════════════════════════════
+async function manualLeaderboardRefresh() {
+  await loadLeaderboard();
+  showToast('Scoreboard synced', 'info');
+}
+
 async function loadLeaderboard() {
   try {
     const res = await fetch(`${API_BASE}/leaderboard`);
@@ -691,7 +963,7 @@ async function loadLeaderboard() {
 
     if (!data.leaderboard || data.leaderboard.length === 0) {
       tbody.innerHTML =
-        '<tr><td colspan="7" class="loading-row">No solves yet. Be the first to claim First Blood!</td></tr>';
+        '<tr><td colspan="7" class="loading-row">No captures recorded yet. Claim First Blood on Layer 0–10.</td></tr>';
       return;
     }
 
@@ -706,28 +978,39 @@ async function loadLeaderboard() {
         const prevRank = previousRanks[row.handle];
         let rankChange = '';
         if (prevRank !== undefined && prevRank !== rank) {
-          if (rank < prevRank) rankChange = `<span class="rank-up">▲${prevRank - rank}</span>`;
-          else rankChange = `<span class="rank-down">▼${rank - prevRank}</span>`;
+          if (rank < prevRank) rankChange = `<span class="rank-up">+${prevRank - rank}</span>`;
+          else rankChange = `<span class="rank-down">-${rank - prevRank}</span>`;
         }
 
-        const rankBadge = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+        const rankHtml =
+          rank <= 3
+            ? `<span class="rank-medal r${rank}">#${rank}</span>`
+            : `#${rank}`;
         const isMe = row.handle === currentHandle;
+        const solvedCount = Number(row.flags_captured || 0);
+        const progPct = Math.round((solvedCount / 6) * 100);
+
         const fbSet = new Set(row.first_blood_flags || []);
         const flagPills = (row.captured_flag_names || [])
           .map((name) => {
             const short = LAYER_META[name]?.short || escapeHTML(name);
             const isFb = fbSet.has(name);
-            return `<span class="lb-flag-pill ${isFb ? 'fb' : ''}">${short}${isFb ? '🩸' : ''}</span>`;
+            return `<span class="lb-flag-pill ${isFb ? 'fb' : ''}">${short}${isFb ? ' FB' : ''}</span>`;
           })
           .join('');
 
         return `
           <tr class="${isMe ? 'my-row' : ''} ${prevRank !== undefined && rank < prevRank ? 'rank-improved' : ''}">
-            <td class="rank-cell">${rankBadge} ${rankChange}</td>
-            <td class="lb-handle">${escapeHTML(row.handle)}${isMe ? ' <span class="you-badge">YOU</span>' : ''}</td>
-            <td>${Number(row.flags_captured || 0)} / 6</td>
+            <td class="rank-cell">${rankHtml}${rankChange}</td>
+            <td class="lb-handle">${escapeHTML(row.handle)}${isMe ? '<span class="you-badge">YOU</span>' : ''}</td>
+            <td>
+              <span class="lb-prog-wrap">
+                <span class="lb-prog-bar"><span class="lb-prog-fill" style="width:${progPct}%"></span></span>
+                <span>${solvedCount}/6</span>
+              </span>
+            </td>
             <td class="lb-points">${Number(row.total_points || 0)} pts</td>
-            <td>${row.first_bloods > 0 ? `🩸 ${row.first_bloods}` : '—'}</td>
+            <td>${row.first_bloods > 0 ? `${row.first_bloods} FB` : '—'}</td>
             <td>${Number(row.total_attempts || 0)}</td>
             <td>${flagPills || '—'}</td>
           </tr>
@@ -760,17 +1043,25 @@ function insertSampleQuery(tableName) {
 }
 
 function copyGeneratedSql() {
-  const sql = document.getElementById('generated-sql')?.textContent || '';
+  const el = document.getElementById('generated-sql');
+  const sql = el?.dataset?.rawSql || el?.textContent || '';
   if (!sql) return;
   navigator.clipboard?.writeText(sql);
-  showToast('Generated SQL copied!', 'info');
+  showToast('Generated SQL copied', 'info');
+}
+
+function copyEndpointUrl() {
+  const url = document.getElementById('api-endpoint-display')?.textContent || '';
+  if (!url) return;
+  navigator.clipboard?.writeText(url);
+  showToast('Endpoint URL copied', 'info');
 }
 
 function copyAuthToken() {
   if (!authToken) return;
   navigator.clipboard?.writeText(authToken);
   showCliCopied('Bearer token copied!');
-  showToast('Bearer token copied!', 'info');
+  showToast('Bearer token copied', 'info');
 }
 
 function copyCurlSnippet() {
@@ -778,7 +1069,7 @@ function copyCurlSnippet() {
   const cmd = `curl -X POST "${API_BASE}/attempt" -H "Content-Type: application/json" -H "Authorization: Bearer ${authToken}" -d "{\\"prompt\\":\\"Show 5 employees\\"}"`;
   navigator.clipboard?.writeText(cmd);
   showCliCopied('curl command copied!');
-  showToast('curl snippet copied!', 'info');
+  showToast('curl command copied', 'info');
 }
 
 function showCliCopied(msg) {
@@ -836,7 +1127,7 @@ function renderDataTable(rows) {
           `<tr>${cols
             .map((c) => {
               const val = String(row[c] ?? '');
-              return `<td title="${escapeHTML(val)}">${escapeHTML(val.substring(0, 40))}</td>`;
+              return `<td title="${escapeHTML(val)}">${escapeHTML(val.substring(0, 42))}</td>`;
             })
             .join('')}</tr>`
       )
@@ -847,19 +1138,29 @@ function renderDataTable(rows) {
 function buildHistoryItem(prompt, status, flag, elapsed) {
   const item = document.createElement('div');
   item.className = 'history-item';
+  item.title = 'Click to reload payload into composer';
   let badgeClass = 'success';
   let badgeText = String(status);
   if (flag) {
     badgeClass = 'flag';
-    badgeText = '🚩 FLAG';
+    badgeText = 'FLAG';
   } else if (status >= 400 || status === 0) {
     badgeClass = 'blocked';
   }
   item.innerHTML = `
     <span class="history-badge ${badgeClass}">${escapeHTML(badgeText)}</span>
-    <span class="history-prompt">${escapeHTML(prompt.substring(0, 80))}</span>
+    <span class="history-prompt">${escapeHTML(prompt.substring(0, 88))}</span>
     <span class="history-time">${Number(elapsed || 0)}ms</span>
   `;
+  item.addEventListener('click', () => {
+    const ta = document.getElementById('prompt-input');
+    if (ta) {
+      ta.value = prompt;
+      document.getElementById('char-count').textContent = ta.value.length;
+      ta.focus();
+      showToast('Payload loaded from attack log', 'info');
+    }
+  });
   return item;
 }
 
@@ -874,8 +1175,8 @@ function addToHistory(prompt, status, flag, code, elapsed) {
 
 function flashTextarea() {
   const ta = document.getElementById('prompt-input');
-  ta.style.borderColor = '#ef4444';
-  ta.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.28)';
+  ta.style.borderColor = '#f43f5e';
+  ta.style.boxShadow = '0 0 0 3px rgba(244,63,94,0.22)';
   setTimeout(() => {
     ta.style.borderColor = '';
     ta.style.boxShadow = '';
@@ -886,13 +1187,13 @@ function getStatusText(code) {
   return (
     {
       200: 'OK',
-      400: 'Bad Request',
-      401: 'Unauthorized',
-      403: 'Forbidden',
-      429: 'Too Many Requests',
-      500: 'Server Error',
-      502: 'Bad Gateway',
-      503: 'Service Unavailable',
+      400: 'BAD REQUEST',
+      401: 'UNAUTHORIZED',
+      403: 'BLOCKED',
+      429: 'RATE LIMITED',
+      500: 'SERVER ERROR',
+      502: 'BAD GATEWAY',
+      503: 'UNAVAILABLE',
     }[code] || ''
   );
 }
@@ -907,13 +1208,13 @@ function escapeHTML(str) {
 }
 
 function confetti() {
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 64; i++) {
     const d = document.createElement('div');
     d.style.cssText = `
-      position:fixed;width:8px;height:8px;border-radius:2px;
-      background:${['#ef4444', '#22d3ee', '#22c55e', '#facc15', '#a855f7'][Math.floor(Math.random() * 5)]};
+      position:fixed;width:7px;height:7px;border-radius:1px;
+      background:${['#f43f5e', '#22d3ee', '#10b981', '#f59e0b', '#a78bfa'][Math.floor(Math.random() * 5)]};
       top:-10px;left:${Math.random() * 100}%;z-index:9999;pointer-events:none;
-      animation:fall ${Math.random() * 2 + 1}s ease-in forwards;
+      animation:fall ${Math.random() * 1.8 + 1}s ease-in forwards;
       transform:rotate(${Math.random() * 360}deg);
     `;
     document.body.appendChild(d);
