@@ -832,19 +832,20 @@
             </div>
             <div class="guide-video-actions">
               <span class="bracket-chip">[ 1080P • VOICEOVER + CAPTIONS ]</span>
-              <a href="/adminzero-explainer.mp4" download="adminzero-explainer.mp4" class="copy-mini-btn">DOWNLOAD MP4</a>
             </div>
           </div>
           <div class="guide-video-wrap">
             <video
               id="guide-explainer-video"
               controls
+              controlsList="nodownload"
+              oncontextmenu="return false;"
               playsinline
               preload="metadata"
               poster="/adminzero-explainer-poster.jpg"
               src="/adminzero-explainer.mp4"
             >
-              Your browser does not support embedded MP4 playback. <a href="/adminzero-explainer.mp4">Download the video here</a>.
+              Your browser does not support embedded MP4 playback.
             </video>
           </div>
           <div class="guide-chapters" role="group" aria-label="Video chapters">

@@ -1787,7 +1787,6 @@ footer { background: var(--surface); border-top: 2px solid var(--border-strong);
   gap: 10px;
   flex-wrap: wrap;
 }
-.guide-video-actions a { text-decoration: none; }
 .guide-video-wrap {
   background: #05070c;
   border-bottom: 1px solid var(--border-color);
