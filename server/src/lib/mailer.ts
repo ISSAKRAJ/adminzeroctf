@@ -419,11 +419,17 @@ export function buildTop5RewardEmail(params: {
   certificateId: string;
   verifyUrl: string;
   wajoNote?: string;
+  wajoInviteUrl?: string;
 }): { subject: string; text: string; html: string } {
   const contactEmail = getOfficialContactEmail();
+  const wajoInviteUrl = (
+    params.wajoInviteUrl?.trim() ||
+    process.env.WAJO_INVITE_URL?.trim() ||
+    'https://wajo.ai/join?code=5X6MAZGK&utm_source=referral&utm_medium=invite_link&wajo_invite=personal'
+  );
   const wajoDetail =
     params.wajoNote?.trim() ||
-    `$250 in Wajo AI usage credits (wajo.ai, valid 6 months) — reply to ${contactEmail} with your Wajo AI account email to activate your grant.`;
+    'Free Wajo AI OG Fo Plan + Credits (exclusive invite link included below for Top 5 Winners).';
   const subject = `🏆 Top 5 Winner (#${params.rank}) — ZeroBreak Season 01 Merit Badge of Proof & Rewards (@${params.handle})`;
 
   const text = [
@@ -432,11 +438,12 @@ export function buildTop5RewardEmail(params: {
     `Congratulations! ZeroBreak CTF Season 01 has officially concluded, and you finished at Rank #${params.rank} against GlitchGo's AdminZero AI Security Gateway — scoring ${params.totalPoints} / 1050 PTS (${params.flagsCaptured}/6 security gates breached, ${params.firstBloods} First Bloods).`,
     '',
     'YOUR TOP-5 REWARDS & VERIFIED PROOF PACKAGE:',
-    `1. Verified Merit Badge of Proof (PDF attached under "${params.fullName}" with QR verification)`,
-    `2. Original GlitchGo Hall of Fame: Permanent Top-5 spotlight on https://www.glitchgo.tech/ and Official GlitchGo LinkedIn announcement`,
-    `3. Wajo AI Credits: ${wajoDetail}`,
+    `1. Verified Merit Badge of Proof: Personalized PDF attached under "${params.fullName}" with live QR verification.`,
+    `2. Original GlitchGo Hall of Fame: Permanent Top-5 Winner spotlight on https://www.glitchgo.tech/ & Official GlitchGo LinkedIn announcement.`,
+    `3. Wajo AI — Free OG Fo Plan + Credits: ${wajoDetail}`,
+    `   Claim Your Free Wajo AI OG Fo Plan Here: ${wajoInviteUrl}`,
     '',
-    `To claim your Wajo AI credits & verify your Hall of Fame spotlight, simply reply directly to ${contactEmail} (or verify your LinkedIn URL in the Workbench).`,
+    `To finalize your Original GlitchGo Hall of Fame feature, simply reply directly to ${contactEmail} with your preferred LinkedIn URL / bio line (optional).`,
     '',
     `Proof Badge ID: ${params.certificateId}`,
     `Verify live anytime: ${params.verifyUrl}`,
@@ -445,27 +452,33 @@ export function buildTop5RewardEmail(params: {
   ].join('\n');
 
   const html = `
-    <div style="font-family:Arial,sans-serif;background:#0a0c12;color:#e2e8f0;padding:28px;border:1px solid #2c354b;max-width:640px">
-      <div style="color:#fbbf24;font-weight:700;font-size:12px;letter-spacing:1.5px;margin-bottom:8px">ZEROBREAK CTF SEASON 01 // TOP 5 MERIT BADGE OF PROOF</div>
+    <div style="font-family:Arial,sans-serif;background:#09090b;color:#e2e8f0;padding:28px;border:1px solid #27272a;max-width:640px">
+      <div style="color:#f97316;font-weight:700;font-size:12px;letter-spacing:1.5px;margin-bottom:8px">ZEROBREAK CTF SEASON 01 // TOP 5 MERIT REWARDS &amp; PROOF</div>
       <h2 style="color:#ffffff;margin:0 0 12px">Congratulations, ${escapeHtml(params.fullName)}!</h2>
       <p style="line-height:1.6;color:#cbd5e1">
         ZeroBreak Season 01 has officially concluded. You placed <strong>Rank #${params.rank}</strong> as <strong>@${escapeHtml(params.handle)}</strong> with <strong>${params.totalPoints} / 1050 PTS</strong>
         (${params.flagsCaptured}/6 AdminZero gates breached, ${params.firstBloods} First Bloods).
       </p>
-      <div style="background:#111520;border:1px solid #fbbf24;padding:16px;margin:18px 0">
-        <div style="color:#fbbf24;font-weight:700;margin-bottom:8px">YOUR TOP-5 PRIZE &amp; PROOF PACKAGE</div>
-        <ul style="margin:0;padding-left:18px;line-height:1.65;color:#f1f5f9">
-          <li><strong>Verified Merit Badge of Proof PDF:</strong> Attached directly under <em>${escapeHtml(params.fullName)}</em> (with QR verification).</li>
-          <li><strong>Original GlitchGo Website &amp; LinkedIn Hall of Fame:</strong> Permanent winner spotlight on <a href="https://www.glitchgo.tech/" style="color:#38bdf8">glitchgo.tech</a> &amp; Official GlitchGo LinkedIn.</li>
-          <li><strong>Wajo AI Credits:</strong> ${escapeHtml(wajoDetail)}</li>
+      <div style="background:#15161d;border:1px solid #f97316;border-radius:8px;padding:18px;margin:18px 0">
+        <div style="color:#fb923c;font-weight:700;margin-bottom:10px">YOUR TOP-5 REWARDS PACKAGE</div>
+        <ul style="margin:0;padding-left:18px;line-height:1.7;color:#f1f5f9">
+          <li><strong>Verified Merit Badge of Proof PDF:</strong> Attached directly under <em>${escapeHtml(params.fullName)}</em> (with live QR verification).</li>
+          <li><strong>Original GlitchGo Hall of Fame:</strong> Permanent Rank #${params.rank} Winner spotlight on <a href="https://www.glitchgo.tech/" style="color:#60a5fa">glitchgo.tech</a> &amp; Official GlitchGo LinkedIn announcement.</li>
+          <li><strong>Wajo AI — Free OG Fo Plan:</strong> ${escapeHtml(wajoDetail)}</li>
         </ul>
+        <div style="margin-top:16px">
+          <a href="${escapeHtml(wajoInviteUrl)}" style="display:inline-block;background:#f97316;color:#ffffff;font-weight:700;text-decoration:none;padding:11px 18px;border-radius:6px;font-size:13px">Activate Free Wajo AI OG Fo Plan →</a>
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:8px;word-break:break-all">
+          Direct Invite Link: <a href="${escapeHtml(wajoInviteUrl)}" style="color:#60a5fa">${escapeHtml(wajoInviteUrl)}</a>
+        </div>
       </div>
       <p style="color:#cbd5e1;font-size:13px">
-        Reply directly to <a href="mailto:${escapeHtml(contactEmail)}" style="color:#38bdf8">${escapeHtml(contactEmail)}</a> with your preferred LinkedIn URL &amp; Wajo AI email to activate your rewards.
+        For your <strong>GlitchGo Hall of Fame</strong> spotlight, reply directly to <a href="mailto:${escapeHtml(contactEmail)}" style="color:#60a5fa">${escapeHtml(contactEmail)}</a> with your LinkedIn URL (if not already added).
       </p>
       <p style="font-size:12px;color:#94a3b8">
         Proof Badge ID: <code>${escapeHtml(params.certificateId)}</code><br/>
-        Live Verification Link: <a href="${escapeHtml(params.verifyUrl)}" style="color:#38bdf8">${escapeHtml(params.verifyUrl)}</a>
+        Live Verification Link: <a href="${escapeHtml(params.verifyUrl)}" style="color:#60a5fa">${escapeHtml(params.verifyUrl)}</a>
       </p>
       <p style="font-size:12px;color:#64748b;margin-top:20px">— GlitchGo Security Research Division • Govt. of India MSME (UDYAM-AP-17-0080333 • glitchgo.tech • ${escapeHtml(contactEmail)})</p>
     </div>
