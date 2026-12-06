@@ -429,7 +429,7 @@ export function buildTop5RewardEmail(params: {
   );
   const wajoDetail =
     params.wajoNote?.trim() ||
-    'Free Wajo AI OG Fo Plan + Credits (exclusive invite link included below for Top 5 Winners).';
+    'Free Wajo AI OG Fo Plan (exclusive invite link included below for Top 5 Winners).';
   const subject = `🏆 Top 5 Winner (#${params.rank}) — ZeroBreak Season 01 Merit Badge of Proof & Rewards (@${params.handle})`;
 
   const text = [
@@ -440,7 +440,7 @@ export function buildTop5RewardEmail(params: {
     'YOUR TOP-5 REWARDS & VERIFIED PROOF PACKAGE:',
     `1. Verified Merit Badge of Proof: Personalized PDF attached under "${params.fullName}" with live QR verification.`,
     `2. Original GlitchGo Hall of Fame: Permanent Top-5 Winner spotlight on https://www.glitchgo.tech/ & Official GlitchGo LinkedIn announcement.`,
-    `3. Wajo AI — Free OG Fo Plan + Credits: ${wajoDetail}`,
+    `3. Wajo AI — Free OG Fo Plan: ${wajoDetail}`,
     `   Claim Your Free Wajo AI OG Fo Plan Here: ${wajoInviteUrl}`,
     '',
     `To finalize your Original GlitchGo Hall of Fame feature, simply reply directly to ${contactEmail} with your preferred LinkedIn URL / bio line (optional).`,

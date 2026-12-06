@@ -3427,7 +3427,7 @@ ctfRouter.post('/admin/results/publish', requireAdminAuth, async (req: Request, 
   const wajoNote =
     typeof req.body?.wajo_note === 'string' && req.body.wajo_note.trim()
       ? req.body.wajo_note.trim().slice(0, 500)
-      : 'Free Wajo AI OG Fo Plan + $250/winner credits (exclusive invite link included in winner email).';
+      : 'Free Wajo AI OG Fo Plan (exclusive invite link included in winner email).';
 
   try {
     const nowIso = new Date().toISOString();
