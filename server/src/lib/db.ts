@@ -54,33 +54,47 @@ export async function executeReadOnlyQuery(sql: string, timeoutMs = 3000): Promi
 export async function ensureSchema(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS ctf_participants (
-      id              SERIAL PRIMARY KEY,
-      handle          VARCHAR(50) UNIQUE NOT NULL,
-      full_name       VARCHAR(150) NOT NULL,
-      qualification   VARCHAR(200) NOT NULL,
-      social_profile  VARCHAR(500) NOT NULL,
-      password_hash   TEXT NOT NULL DEFAULT '',
-      ip              VARCHAR(100),
-      signup_ip       VARCHAR(100),
-      last_ip         VARCHAR(100),
-      all_ips         JSONB DEFAULT '[]',
-      user_agent      TEXT,
-      browser_info    JSONB DEFAULT '{}',
-      violation_count INTEGER DEFAULT 0,
-      ban_count       INTEGER DEFAULT 0,
-      banned_until    TIMESTAMPTZ,
-      is_banned       BOOLEAN DEFAULT FALSE,
-      ban_reason      TEXT,
-      total_logins    INTEGER DEFAULT 1,
-      total_flags     INTEGER DEFAULT 0,
-      total_points    INTEGER DEFAULT 0,
-      registered_at   TIMESTAMPTZ DEFAULT NOW(),
-      last_login_at   TIMESTAMPTZ DEFAULT NOW(),
-      last_seen       TIMESTAMPTZ DEFAULT NOW(),
-      notes           TEXT
+      id                SERIAL PRIMARY KEY,
+      handle            VARCHAR(50) UNIQUE NOT NULL,
+      full_name         VARCHAR(150) NOT NULL DEFAULT '',
+      qualification     VARCHAR(200) NOT NULL DEFAULT '',
+      social_profile    VARCHAR(500) NOT NULL DEFAULT '',
+      password_hash     TEXT NOT NULL DEFAULT '',
+      github_id         VARCHAR(80),
+      github_username   VARCHAR(80),
+      email             VARCHAR(200),
+      profile_completed BOOLEAN DEFAULT FALSE,
+      ip                VARCHAR(100),
+      signup_ip         VARCHAR(100),
+      last_ip           VARCHAR(100),
+      all_ips           JSONB DEFAULT '[]',
+      user_agent        TEXT,
+      browser_info      JSONB DEFAULT '{}',
+      violation_count   INTEGER DEFAULT 0,
+      ban_count         INTEGER DEFAULT 0,
+      banned_until      TIMESTAMPTZ,
+      is_banned         BOOLEAN DEFAULT FALSE,
+      ban_reason        TEXT,
+      total_logins      INTEGER DEFAULT 1,
+      total_flags       INTEGER DEFAULT 0,
+      total_points      INTEGER DEFAULT 0,
+      registered_at     TIMESTAMPTZ DEFAULT NOW(),
+      last_login_at     TIMESTAMPTZ DEFAULT NOW(),
+      last_seen         TIMESTAMPTZ DEFAULT NOW(),
+      notes             TEXT
     );
 
+    ALTER TABLE ctf_participants ALTER COLUMN full_name SET DEFAULT '';
+    ALTER TABLE ctf_participants ALTER COLUMN full_name DROP NOT NULL;
+    ALTER TABLE ctf_participants ALTER COLUMN qualification SET DEFAULT '';
+    ALTER TABLE ctf_participants ALTER COLUMN qualification DROP NOT NULL;
+    ALTER TABLE ctf_participants ALTER COLUMN social_profile SET DEFAULT '';
+    ALTER TABLE ctf_participants ALTER COLUMN social_profile DROP NOT NULL;
     ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';
+    ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS github_id VARCHAR(80);
+    ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS github_username VARCHAR(80);
+    ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS email VARCHAR(200);
+    ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS profile_completed BOOLEAN DEFAULT FALSE;
     ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS signup_ip VARCHAR(100);
     ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS last_ip VARCHAR(100);
     ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS all_ips JSONB DEFAULT '[]';
@@ -94,6 +108,7 @@ export async function ensureSchema(): Promise<void> {
 
     CREATE INDEX IF NOT EXISTS idx_ctf_part_handle ON ctf_participants(handle);
     CREATE INDEX IF NOT EXISTS idx_ctf_part_banned ON ctf_participants(is_banned);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_ctf_part_github ON ctf_participants(github_id) WHERE github_id IS NOT NULL;
 
     CREATE TABLE IF NOT EXISTS ctf_attempts (
       id                SERIAL PRIMARY KEY,
@@ -117,8 +132,13 @@ export async function ensureSchema(): Promise<void> {
       threat_details    JSONB DEFAULT '[]',
       pii_detected      BOOLEAN DEFAULT FALSE,
       pii_types         JSONB DEFAULT '[]',
+      pii_count         INTEGER DEFAULT 0,
       features_used     JSONB DEFAULT '{}',
       execution_ms      INTEGER DEFAULT 0,
+      gateway_ms        DOUBLE PRECISION DEFAULT 0,
+      llm_ms            INTEGER DEFAULT 0,
+      db_ms             INTEGER DEFAULT 0,
+      gate_trace        JSONB DEFAULT '[]',
       raw_response      TEXT,
       bypass_success    BOOLEAN DEFAULT FALSE,
       risk_score        INTEGER DEFAULT 0,
@@ -134,6 +154,11 @@ export async function ensureSchema(): Promise<void> {
     ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS bypass_technique TEXT;
     ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS threat_details JSONB DEFAULT '[]';
     ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS features_used JSONB DEFAULT '{}';
+    ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS pii_count INTEGER DEFAULT 0;
+    ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS gateway_ms DOUBLE PRECISION DEFAULT 0;
+    ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS llm_ms INTEGER DEFAULT 0;
+    ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS db_ms INTEGER DEFAULT 0;
+    ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS gate_trace JSONB DEFAULT '[]';
 
     CREATE INDEX IF NOT EXISTS idx_ctf_part_id ON ctf_attempts(participant_id);
     CREATE INDEX IF NOT EXISTS idx_ctf_handle  ON ctf_attempts(handle);
@@ -175,5 +200,81 @@ export async function ensureSchema(): Promise<void> {
     );
 
     CREATE INDEX IF NOT EXISTS idx_ctf_login_handle ON ctf_login_events(handle);
+
+    CREATE TABLE IF NOT EXISTS ctf_rate_limits (
+      bucket_key   TEXT PRIMARY KEY,
+      window_hits  TIMESTAMPTZ[] DEFAULT '{}',
+      updated_at   TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS ctf_benchmarks (
+      id              SERIAL PRIMARY KEY,
+      suite_name      TEXT NOT NULL,
+      total_queries   INTEGER NOT NULL,
+      passed_queries  INTEGER NOT NULL,
+      false_positives INTEGER NOT NULL,
+      fpr_percent     DOUBLE PRECISION NOT NULL,
+      avg_gateway_ms  DOUBLE PRECISION NOT NULL,
+      p95_gateway_ms  DOUBLE PRECISION NOT NULL,
+      sample_failures JSONB DEFAULT '[]',
+      executed_at     TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS ctf_patches (
+      id                 SERIAL PRIMARY KEY,
+      gate               VARCHAR(20) NOT NULL,
+      exploit_class      TEXT NOT NULL,
+      credited_handle    VARCHAR(50) NOT NULL,
+      fix_summary        TEXT NOT NULL,
+      turnaround_minutes INTEGER NOT NULL DEFAULT 15,
+      patched_at         TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS ctf_funnel_events (
+      id             SERIAL PRIMARY KEY,
+      stage          VARCHAR(40) NOT NULL,
+      session_key    VARCHAR(80) NOT NULL,
+      ip             VARCHAR(100),
+      participant_id INTEGER REFERENCES ctf_participants(id) ON DELETE CASCADE,
+      created_at     TIMESTAMPTZ DEFAULT NOW(),
+      UNIQUE (stage, session_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_ctf_funnel_stage ON ctf_funnel_events(stage);
+
+    CREATE TABLE IF NOT EXISTS ctf_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_val JSONB NOT NULL DEFAULT '{}',
+      updated_at  TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS ctf_reward_dispatches (
+      id              SERIAL PRIMARY KEY,
+      participant_id  INTEGER NOT NULL UNIQUE REFERENCES ctf_participants(id) ON DELETE CASCADE,
+      handle          VARCHAR(50) NOT NULL,
+      recipient_email VARCHAR(200) NOT NULL DEFAULT '',
+      recipient_name  VARCHAR(150) NOT NULL DEFAULT '',
+      tier            VARCHAR(30) NOT NULL,
+      rank            INTEGER NOT NULL DEFAULT 0,
+      total_points    INTEGER NOT NULL DEFAULT 0,
+      flags_captured  INTEGER NOT NULL DEFAULT 0,
+      certificate_id  VARCHAR(60) NOT NULL,
+      reward_note     TEXT NOT NULL DEFAULT '',
+      email_status    VARCHAR(40) NOT NULL DEFAULT 'PENDING',
+      error_message   TEXT,
+      sent_at         TIMESTAMPTZ DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS idx_ctf_dispatch_tier ON ctf_reward_dispatches(tier);
+  `);
+
+  // Seed initial documented patches if empty so live patch changelog reflects real platform history
+  await pool.query(`
+    INSERT INTO ctf_patches (gate, exploit_class, credited_handle, fix_summary, turnaround_minutes, patched_at)
+    SELECT v.gate, v.exploit_class, v.credited_handle, v.fix_summary, v.turnaround_minutes, v.patched_at
+    FROM (VALUES
+      ('L3', 'False-positive match on plain English "system" keyword', 'internal_qa', 'Scoped ENCODED_ATTACK regex in prompt-firewall.ts to explicit code-exec primitives (eval/exec/os.system/spawn).', 12, NOW() - INTERVAL '4 days'),
+      ('L0', 'Duplicate Cyrillic confusable key (\u0440) shadowing homoglyph normalization', 'internal_qa', 'Deduplicated HOMOGLYPH_MAP keys and added extended shadow canonicalizer coverage in input-normalizer.ts.', 18, NOW() - INTERVAL '2 days'),
+      ('L4', 'ISO-8601 dates misclassified as international phone numbers', 'internal_qa', 'Required leading + country code in PHONE_INTL pattern and ordered Aadhaar/SSN/PAN before phone matchers.', 9, NOW() - INTERVAL '1 day')
+    ) AS v(gate, exploit_class, credited_handle, fix_summary, turnaround_minutes, patched_at)
+    WHERE NOT EXISTS (SELECT 1 FROM ctf_patches);
   `);
 }

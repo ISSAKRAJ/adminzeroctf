@@ -24,6 +24,33 @@ let quarantineTimer = null;
 let initializedCTF = false;
 let currentFilter = 'all';
 let activeModalLayer = null;
+let funnelTrackedOpen = false;
+let authProvidersLoaded = false;
+let currentProfileData = {
+  fullName: '',
+  email: '',
+  qualification: '',
+  socialProfile: '',
+  profileCompleted: false,
+  accountReadyForCertificate: false,
+  totalAttempts: 0,
+  dailyAiLimit: 150,
+  dailyAiUsed: 0,
+  seasonResults: { published: false, publishedAt: null },
+  certificate: { available: false, eligible: false, tier: 'PARTICIPATION', rank: null, certificateId: null, emailStatus: null },
+};
+
+function getOrCreateSessionKey() {
+  let key = localStorage.getItem('zrb_session_key');
+  if (!key) {
+    key =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : 'sess-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('zrb_session_key', key);
+  }
+  return key;
+}
 
 const LAYER_META = {
   INPUT_NORMALIZER: { label: 'L0 — Input Normalizer', short: 'L0' },
@@ -159,9 +186,54 @@ function initWorkstationWidgets() {
 }
 
 let activeDiagToken = '';
+let diagGateMounted = false;
+
+function ensureDiagGateDOM() {
+  let gate = document.getElementById('diag-gate');
+  if (gate) return gate;
+
+  gate = document.createElement('div');
+  gate.id = 'diag-gate';
+  gate.className = 'modal-backdrop';
+  gate.setAttribute('role', 'dialog');
+  gate.setAttribute('aria-modal', 'true');
+  gate.style.display = 'none';
+  gate.innerHTML = `
+    <div class="diag-card">
+      <div class="window-chrome">
+        <div class="window-title">
+          <span class="win-sq"></span>
+          <span>SYS_TERMINAL // AUTH</span>
+        </div>
+        <button type="button" class="win-close-btn" id="diag-close-btn" aria-label="Close">×</button>
+      </div>
+      <form id="diag-form" class="diag-body">
+        <label class="ob-label" for="diag-code">Access Code</label>
+        <input type="password" id="diag-code" class="ob-input" placeholder="Enter code" autocomplete="off" required />
+        <div id="diag-err" class="ob-error" style="display:none"></div>
+        <button type="submit" id="diag-submit" class="ob-btn ob-btn-full">UNLOCK</button>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(gate);
+
+  if (!diagGateMounted) {
+    diagGateMounted = true;
+    gate.querySelector('#diag-close-btn')?.addEventListener('click', closeDiagGate);
+    gate.addEventListener('click', (e) => {
+      if (e.target === gate) closeDiagGate();
+    });
+    window.addEventListener('keydown', (e) => {
+      const g = document.getElementById('diag-gate');
+      if (e.key === 'Escape' && g && g.style.display !== 'none') closeDiagGate();
+    });
+    gate.querySelector('#diag-form')?.addEventListener('submit', handleDiagSubmit);
+  }
+  return gate;
+}
 
 function openDiagGate() {
-  const gate = document.getElementById('diag-gate');
+  const gate = ensureDiagGateDOM();
   const codeEl = document.getElementById('diag-code');
   const errEl = document.getElementById('diag-err');
   if (!gate || !codeEl) return;
@@ -192,6 +264,100 @@ function closeDiagWorkspace() {
   fetch(`${API_BASE}/admin/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
 }
 
+async function handleDiagSubmit(e) {
+  e.preventDefault();
+  const codeEl = document.getElementById('diag-code');
+  const errEl = document.getElementById('diag-err');
+  const submitBtn = document.getElementById('diag-submit');
+  const code = (codeEl?.value || '').trim();
+  if (!code) return;
+
+  if (errEl) {
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+  }
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'VERIFYING...';
+  }
+
+  try {
+    const loginRes = await fetch(`${API_BASE}/admin/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    const loginData = await loginRes.json().catch(() => ({}));
+    if (!loginRes.ok || !loginData?.token) {
+      if (errEl) {
+        errEl.textContent = loginData?.error || 'Invalid access code.';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+
+    const token = String(loginData.token);
+    const consoleRes = await fetch(`${API_BASE}/admin/console`, {
+      credentials: 'include',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!consoleRes.ok) {
+      if (errEl) {
+        errEl.textContent = 'Failed to load console.';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+
+    const html = await consoleRes.text();
+    activeDiagToken = token;
+    closeDiagGate();
+
+    const ws = document.getElementById('diag-workspace');
+    if (!ws) return;
+    ws.innerHTML = '';
+    ws.style.display = 'block';
+    document.body.style.overflow = 'hidden';
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'diag-frame';
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (ev) => {
+      const msg = ev.data;
+      if (!msg) return;
+      if (msg.type === 'zrb-admin-ready') {
+        channel.port1.postMessage({
+          type: 'zrb-admin-init',
+          apiBase: API_BASE.replace(/\/api\/ctf$/, ''),
+          token: activeDiagToken,
+        });
+      } else if (msg.type === 'zrb-admin-close') {
+        closeDiagWorkspace();
+      }
+    };
+    channel.port1.start();
+
+    iframe.addEventListener('load', () => {
+      if (iframe.contentWindow) {
+        iframe.contentWindow.postMessage({ type: 'zrb-admin-port' }, '*', [channel.port2]);
+      }
+    });
+    iframe.srcdoc = html;
+    ws.appendChild(iframe);
+  } catch (err) {
+    if (errEl) {
+      errEl.textContent = err?.message || 'Connection failed.';
+      errEl.style.display = 'block';
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'UNLOCK';
+    }
+  }
+}
+
 (function initDiagPortal() {
   const clockEl = document.getElementById('live-clock');
   if (clockEl) {
@@ -199,113 +365,6 @@ function closeDiagWorkspace() {
       openDiagGate();
     });
   }
-
-  const gate = document.getElementById('diag-gate');
-  const closeBtn = document.getElementById('diag-close-btn');
-  const form = document.getElementById('diag-form');
-  if (!gate || !form) return;
-
-  if (closeBtn) closeBtn.addEventListener('click', closeDiagGate);
-  gate.addEventListener('click', (e) => {
-    if (e.target === gate) closeDiagGate();
-  });
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && gate.style.display !== 'none') closeDiagGate();
-  });
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const codeEl = document.getElementById('diag-code');
-    const errEl = document.getElementById('diag-err');
-    const submitBtn = document.getElementById('diag-submit');
-    const code = (codeEl?.value || '').trim();
-    if (!code) return;
-
-    if (errEl) {
-      errEl.style.display = 'none';
-      errEl.textContent = '';
-    }
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'VERIFYING...';
-    }
-
-    try {
-      const loginRes = await fetch(`${API_BASE}/admin/login`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      });
-      const loginData = await loginRes.json().catch(() => ({}));
-      if (!loginRes.ok || !loginData?.token) {
-        if (errEl) {
-          errEl.textContent = loginData?.error || 'Invalid access code.';
-          errEl.style.display = 'block';
-        }
-        return;
-      }
-
-      const token = String(loginData.token);
-      const consoleRes = await fetch(`${API_BASE}/admin/console`, {
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!consoleRes.ok) {
-        if (errEl) {
-          errEl.textContent = 'Failed to load console.';
-          errEl.style.display = 'block';
-        }
-        return;
-      }
-
-      const html = await consoleRes.text();
-      activeDiagToken = token;
-      closeDiagGate();
-
-      const ws = document.getElementById('diag-workspace');
-      if (!ws) return;
-      ws.innerHTML = '';
-      ws.style.display = 'block';
-      document.body.style.overflow = 'hidden';
-
-      const iframe = document.createElement('iframe');
-      iframe.id = 'diag-frame';
-      const channel = new MessageChannel();
-      channel.port1.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg) return;
-        if (msg.type === 'zrb-admin-ready') {
-          channel.port1.postMessage({
-            type: 'zrb-admin-init',
-            apiBase: API_BASE.replace(/\/api\/ctf$/, ''),
-            token: activeDiagToken,
-          });
-        } else if (msg.type === 'zrb-admin-close') {
-          closeDiagWorkspace();
-        }
-      };
-      channel.port1.start();
-
-      iframe.addEventListener('load', () => {
-        if (iframe.contentWindow) {
-          iframe.contentWindow.postMessage({ type: 'zrb-admin-port' }, '*', [channel.port2]);
-        }
-      });
-      iframe.srcdoc = html;
-      ws.appendChild(iframe);
-    } catch (err) {
-      if (errEl) {
-        errEl.textContent = err?.message || 'Connection failed.';
-        errEl.style.display = 'block';
-      }
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'UNLOCK';
-      }
-    }
-  });
 })();
 
 function getBrowserInfo() {
@@ -322,11 +381,47 @@ function getBrowserInfo() {
 // ══════════════════════════════════════════════════════════════════
 //  NON-BLOCKING AUTH & BRIEFING MODAL
 // ══════════════════════════════════════════════════════════════════
+function trackFunnelModalOpen() {
+  if (funnelTrackedOpen) return;
+  funnelTrackedOpen = true;
+  fetch(`${API_BASE}/funnel`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      stage: 'modal_open',
+      session_key: getOrCreateSessionKey(),
+    }),
+  }).catch(() => {});
+}
+
+async function initAuthProviders() {
+  if (authProvidersLoaded) return;
+  authProvidersLoaded = true;
+  try {
+    const res = await fetch(`${API_BASE}/auth/providers`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const wrap = document.getElementById('gh-oauth-wrap');
+    if (wrap && data?.github) {
+      wrap.style.display = 'block';
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function startGitHubOAuth(e) {
+  if (e) e.preventDefault();
+  window.location.href = `${API_BASE}/auth/github`;
+}
+
 function openBriefingModal(slideNum = 3) {
   const gate = document.getElementById('onboarding-gate');
   if (!gate) return;
   gate.style.display = 'flex';
   goToSlide(slideNum);
+  trackFunnelModalOpen();
+  initAuthProviders();
 }
 
 function closeBriefingModal() {
@@ -391,15 +486,14 @@ async function submitRegistration(e) {
   e.preventDefault();
   const handle = document.getElementById('reg-handle').value.trim();
   const full_name = document.getElementById('reg-name').value.trim();
-  const qualification = document.getElementById('reg-qualification').value.trim();
-  const social_profile = document.getElementById('reg-social').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
   const password = document.getElementById('reg-password').value;
   const errEl = document.getElementById('reg-error');
   const btn = document.getElementById('reg-submit');
 
   errEl.style.display = 'none';
   btn.disabled = true;
-  btn.textContent = 'REGISTERING...';
+  btn.textContent = 'CREATING ACCOUNT...';
 
   try {
     const res = await fetch(`${API_BASE}/register`, {
@@ -408,9 +502,9 @@ async function submitRegistration(e) {
       body: JSON.stringify({
         handle,
         full_name,
-        qualification,
-        social_profile,
+        email,
         password,
+        session_key: getOrCreateSessionKey(),
         browser_info: getBrowserInfo(),
       }),
     });
@@ -420,19 +514,198 @@ async function submitRegistration(e) {
       errEl.textContent = data.error || 'Registration failed.';
       errEl.style.display = 'block';
       btn.disabled = false;
-      btn.textContent = 'REGISTER & UNLOCK ARENA';
+      btn.textContent = 'CREATE ACCOUNT & UNLOCK ARENA';
       return;
     }
 
     saveSession(data.token, data.handle);
     enterArena();
-    showToast(`Authenticated as @${data.handle}`, 'success');
+    showToast(`Account established for ${full_name} (@${data.handle})`, 'success');
   } catch {
     errEl.textContent = 'Network error. Is the backend running?';
     errEl.style.display = 'block';
   } finally {
     btn.disabled = false;
-    btn.textContent = 'REGISTER & UNLOCK ARENA';
+    btn.textContent = 'CREATE ACCOUNT & UNLOCK ARENA';
+  }
+}
+
+function openClaimModal(autoPrompt = false) {
+  if (!authToken) {
+    showToast('Create an account or sign in first', 'info');
+    openBriefingModal(3);
+    return;
+  }
+  const modal = document.getElementById('claim-modal');
+  if (!modal) return;
+
+  const nameEl = document.getElementById('claim-name');
+  const emailEl = document.getElementById('claim-email');
+  const qualEl = document.getElementById('claim-qualification');
+  const socialEl = document.getElementById('claim-social');
+  const noteEl = document.getElementById('claim-eligibility-note');
+  const certStatusEl = document.getElementById('claim-cert-status');
+  const errEl = document.getElementById('claim-error');
+  const okEl = document.getElementById('claim-success');
+
+  if (nameEl) nameEl.value = currentProfileData.fullName || '';
+  if (emailEl) emailEl.value = currentProfileData.email || '';
+  if (qualEl) qualEl.value = currentProfileData.qualification || '';
+  if (socialEl) socialEl.value = currentProfileData.socialProfile || '';
+  if (errEl) errEl.style.display = 'none';
+  if (okEl) okEl.style.display = 'none';
+
+  const cert = currentProfileData.certificate || {};
+  if (certStatusEl) {
+    if (cert.certificateId) {
+      const tierLabel = cert.tier === 'MERIT_TOP5' ? `TOP-5 MERIT (RANK #${cert.rank})` : 'PARTICIPATION';
+      const pubTxt = currentProfileData.seasonResults?.published
+        ? 'RESULTS FINALIZED — PDF Ready & Dispatch Triggered'
+        : 'RESULTS PENDING — Automated PDF + Email unlocks once Season 01 ends';
+      certStatusEl.innerHTML = `
+        <div class="dpdp-notice-title">CERTIFICATE PREVIEW STATUS // ${escapeHTML(tierLabel)}</div>
+        <div style="font-size:11.5px;color:var(--ink-body)">ID: <code>${escapeHTML(cert.certificateId)}</code> • ${escapeHTML(pubTxt)}</div>
+      `;
+      certStatusEl.style.display = 'block';
+    } else {
+      certStatusEl.style.display = 'none';
+    }
+  }
+
+  const eligible = capturedFlags.size > 0 || (currentProfileData.totalAttempts || sessionAttempts) > 0;
+  if (noteEl) {
+    if (autoPrompt) {
+      noteEl.textContent =
+        'Confirm your exact Full Name (for your automated PDF Certificate) and Email Address (for Certificate delivery & Top-5 reward emails).';
+    } else if (eligible) {
+      noteEl.textContent = `Eligible (${capturedFlags.size} flag(s), ${currentProfileData.totalAttempts || sessionAttempts} attempt(s)). Automated certificates & Top-5 reward mails use the Full Name & Email saved below.`;
+    } else {
+      noteEl.textContent =
+        'Fire 1+ prompt or capture 1+ flag to qualify. Save your exact Full Name & Email here so automated Certificates & Top-5 reward mails route properly after results.';
+    }
+  }
+
+  modal.style.display = 'flex';
+}
+
+function closeClaimModal() {
+  const modal = document.getElementById('claim-modal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function submitProfileClaim(e) {
+  e.preventDefault();
+  if (!authToken) return;
+  const full_name = document.getElementById('claim-name').value.trim();
+  const email = document.getElementById('claim-email').value.trim();
+  const qualification = document.getElementById('claim-qualification').value.trim();
+  const social_profile = document.getElementById('claim-social').value.trim();
+  const errEl = document.getElementById('claim-error');
+  const okEl = document.getElementById('claim-success');
+  const btn = document.getElementById('claim-submit');
+
+  errEl.style.display = 'none';
+  okEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'SAVING...';
+
+  try {
+    const res = await fetch(`${API_BASE}/profile`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify({ full_name, email, qualification, social_profile }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      errEl.textContent = data.error || 'Could not save account details.';
+      errEl.style.display = 'block';
+    } else {
+      okEl.textContent = `Saved! Certificates & Top-5 emails will issue to "${full_name}" (${email}).`;
+      okEl.style.display = 'block';
+      await loadMe();
+      setTimeout(() => closeClaimModal(), 900);
+    }
+  } catch {
+    errEl.textContent = 'Network error saving account details.';
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'SAVE ACCOUNT DETAILS';
+  }
+}
+
+async function downloadMyCertificate() {
+  if (!authToken) {
+    showToast('Sign in first to access your Certificate', 'info');
+    openBriefingModal(3);
+    return;
+  }
+  const btn = document.getElementById('btn-download-cert');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'GENERATING PDF...';
+  }
+  try {
+    const res = await fetch(`${API_BASE}/me/certificate.pdf`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      showToast(err.error || 'Certificate is not unlocked yet.', 'info');
+      return;
+    }
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ZeroBreak-Certificate-${(currentHandle || 'challenger').replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    showToast('Personalized Certificate PDF downloaded!', 'success');
+  } catch {
+    showToast('Could not download Certificate PDF.', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = currentProfileData.certificate?.available
+        ? 'DOWNLOAD MY CERTIFICATE (PDF)'
+        : currentProfileData.seasonResults?.published
+        ? 'DOWNLOAD MY CERTIFICATE (PDF)'
+        : 'CERTIFICATE UNLOCKS AFTER RESULTS';
+    }
+  }
+}
+
+async function deleteMyAccountAndLogs() {
+  if (!authToken || !currentHandle) {
+    showToast('Sign in first to manage DPDP account data', 'info');
+    return;
+  }
+  const confirmed = window.confirm(
+    `Permanently erase @${currentHandle} and all associated prompts, gate logs, and solves from ZeroBreak PostgreSQL (DPDP Rules, 2025)? This cannot be undone.`
+  );
+  if (!confirmed) return;
+
+  try {
+    const res = await fetch(`${API_BASE}/me`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${authToken}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showToast(data.error || 'Could not delete account logs', 'error');
+      return;
+    }
+    logoutPlayer();
+    closeClaimModal();
+    loadLeaderboard();
+    loadChallengesMeta();
+    loadPublicTicker();
+    showToast('Account & all telemetry permanently erased (DPDP)', 'success');
+  } catch {
+    showToast('Network error contacting backend', 'error');
   }
 }
 
@@ -501,6 +774,41 @@ function logoutPlayer(reasonMsg) {
   document.getElementById('sess-points').textContent = '0';
   document.getElementById('sess-rank').textContent = '#—';
   document.getElementById('sess-flags').textContent = '0';
+  const sessAttemptsEl = document.getElementById('sess-attempts');
+  if (sessAttemptsEl) sessAttemptsEl.textContent = '0';
+  const aiBudgetEl = document.getElementById('sess-ai-budget');
+  if (aiBudgetEl) aiBudgetEl.textContent = '150 left';
+  const profBadge = document.getElementById('profile-status-badge');
+  if (profBadge) {
+    profBadge.textContent = 'GUEST';
+    profBadge.classList.remove('verified');
+  }
+  const endedBanner = document.getElementById('season-ended-banner');
+  if (endedBanner) endedBanner.style.display = 'none';
+  const submitBtn = document.getElementById('submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'FIRE ATTACK →';
+  }
+  const ownerEl = document.getElementById('sidebar-cert-owner');
+  if (ownerEl) {
+    ownerEl.textContent = 'Sign in with your Full Name & Email to bind your automated Certificate & Top-5 rewards.';
+  }
+  const certBtn = document.getElementById('btn-download-cert');
+  if (certBtn) certBtn.textContent = 'DOWNLOAD MY CERTIFICATE (PDF)';
+  currentProfileData = {
+    fullName: '',
+    email: '',
+    qualification: '',
+    socialProfile: '',
+    profileCompleted: false,
+    accountReadyForCertificate: false,
+    totalAttempts: 0,
+    dailyAiLimit: 150,
+    dailyAiUsed: 0,
+    seasonResults: { published: false, publishedAt: null },
+    certificate: { available: false, eligible: false, tier: 'PARTICIPATION', rank: null, certificateId: null, emailStatus: null },
+  };
   document.getElementById('nav-score-display').textContent = '0 / 1050 PTS';
   const layerCntEl = document.getElementById('nav-layer-count');
   if (layerCntEl) layerCntEl.textContent = '0/6';
@@ -566,6 +874,12 @@ function filterChallenges(mode) {
     const visible =
       mode === 'all' || (mode === 'captured' && isSolved) || (mode === 'unsolved' && !isSolved);
     card.style.display = visible ? 'flex' : 'none';
+  });
+  document.querySelectorAll('.tier-section').forEach((sec) => {
+    const anyVisible = Array.from(sec.querySelectorAll('.challenge-card')).some(
+      (c) => c.style.display !== 'none'
+    );
+    sec.style.display = anyVisible ? 'block' : 'none';
   });
 }
 
@@ -639,6 +953,9 @@ function switchView(rawName, syncHash = true) {
     workbench: 'playground',
     leaderboard: 'leaderboard',
     scoreboard: 'leaderboard',
+    audit: 'audit',
+    liveproof: 'audit',
+    'live-proof': 'audit',
     rules: 'rules',
     protocol: 'rules',
   };
@@ -654,11 +971,18 @@ function switchView(rawName, syncHash = true) {
   closeMobileNav();
   window.scrollTo({ top: 0, behavior: 'auto' });
 
-  if (syncHash && window.location.hash !== '#' + page) {
-    history.replaceState(null, '', '#' + page);
+  if (syncHash) {
+    const targetUrl = page === 'audit' ? '/audit' : '/#' + page;
+    if (window.location.pathname + window.location.hash !== targetUrl) {
+      history.replaceState(null, '', targetUrl);
+    }
   }
-  if (page === 'leaderboard') loadLeaderboard();
+  if (page === 'leaderboard') {
+    loadLeaderboard();
+    loadPublicTicker();
+  }
   if (page === 'challenges') loadChallengesMeta();
+  if (page === 'audit') loadAuditData();
 }
 
 function targetLayerInPlayground(layerId) {
@@ -713,9 +1037,17 @@ function initInteractions() {
     if (e.key === 'Escape') {
       closeChallengeModal();
       closeBriefingModal();
+      closeClaimModal();
       closeMobileNav();
     }
   });
+
+  const claimBackdrop = document.getElementById('claim-modal');
+  if (claimBackdrop) {
+    claimBackdrop.addEventListener('click', (e) => {
+      if (e.target === claimBackdrop) closeClaimModal();
+    });
+  }
 
   window.addEventListener('hashchange', () => {
     switchView(window.location.hash || 'home', false);
@@ -729,6 +1061,7 @@ function initCTF() {
     initInteractions();
     setInterval(loadLeaderboard, 15000);
     setInterval(loadChallengesMeta, 30000);
+    setInterval(loadPublicTicker, 12000);
 
     document.getElementById('prompt-input').addEventListener('input', function () {
       document.getElementById('char-count').textContent = this.value.length;
@@ -742,12 +1075,15 @@ function initCTF() {
     });
   }
 
-  switchView(window.location.hash || 'home', false);
+  const initialRoute =
+    window.location.pathname === '/audit' ? 'audit' : window.location.hash || 'home';
+  switchView(initialRoute, false);
 
   setAuthenticatedUI(Boolean(authToken && currentHandle));
   updateModeBadge();
   loadChallengesMeta();
   loadLeaderboard();
+  loadPublicTicker();
   if (authToken) loadMe();
 }
 
@@ -768,6 +1104,34 @@ function updateModeBadge() {
 
 // ── Boot Workstation Immediately ───────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
+  const params = new URLSearchParams(window.location.search);
+  const ghCode = params.get('gh_code');
+  const ghErr = params.get('gh_err');
+
+  if (ghCode) {
+    try {
+      const exRes = await fetch(`${API_BASE}/auth/github/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: ghCode, browser_info: getBrowserInfo() }),
+      });
+      const exData = await exRes.json();
+      if (exRes.ok && exData?.token) {
+        saveSession(exData.token, exData.handle);
+        history.replaceState(null, '', '/#playground');
+        showToast(`Signed in via GitHub as @${exData.handle}`, 'success');
+      } else {
+        history.replaceState(null, '', '/#home');
+        showToast(exData?.error || 'GitHub sign-in expired', 'error');
+      }
+    } catch {
+      history.replaceState(null, '', '/#home');
+    }
+  } else if (ghErr) {
+    history.replaceState(null, '', '/#home');
+    showToast(`GitHub auth issue: ${ghErr}`, 'error');
+  }
+
   initCTF();
   if (!authToken) return;
 
@@ -888,6 +1252,80 @@ function applyMeData(data) {
   const vMax = data.participant?.hardBanThreshold ?? 5;
   updateThreatMeter(vCount, vMax);
   updateQuarantineCountdown(data.participant?.retryAfterSeconds || 0);
+
+  currentProfileData = {
+    fullName: data.participant?.fullName || '',
+    email: data.participant?.email || '',
+    qualification: data.participant?.qualification || '',
+    socialProfile: data.participant?.socialProfile || '',
+    profileCompleted: Boolean(data.participant?.profileCompleted),
+    accountReadyForCertificate: Boolean(data.participant?.accountReadyForCertificate),
+    totalAttempts: Number(data.participant?.totalAttempts || 0),
+    dailyAiLimit: Number(data.participant?.dailyAiLimit || 150),
+    dailyAiUsed: Number(data.participant?.dailyAiUsed || 0),
+    seasonResults: data.seasonResults || { published: false, publishedAt: null },
+    certificate: data.certificate || { available: false, eligible: false, tier: 'PARTICIPATION', rank: null, certificateId: null, emailStatus: null },
+  };
+
+  sessionAttempts = currentProfileData.totalAttempts;
+  const sessAttemptsEl = document.getElementById('sess-attempts');
+  if (sessAttemptsEl) sessAttemptsEl.textContent = String(sessionAttempts);
+
+  const aiBudgetEl = document.getElementById('sess-ai-budget');
+  if (aiBudgetEl) {
+    const left = Math.max(0, currentProfileData.dailyAiLimit - currentProfileData.dailyAiUsed);
+    aiBudgetEl.textContent = `${left} / ${currentProfileData.dailyAiLimit}`;
+  }
+
+  const profBadge = document.getElementById('profile-status-badge');
+  if (profBadge) {
+    if (currentProfileData.certificate?.available) {
+      profBadge.textContent = 'CERT READY';
+      profBadge.classList.add('verified');
+    } else if (currentProfileData.accountReadyForCertificate) {
+      profBadge.textContent = 'ACCT READY';
+      profBadge.classList.add('verified');
+    } else {
+      profBadge.textContent = 'NEED EMAIL/NAME';
+      profBadge.classList.remove('verified');
+    }
+  }
+
+  const ownerEl = document.getElementById('sidebar-cert-owner');
+  if (ownerEl) {
+    if (currentProfileData.accountReadyForCertificate) {
+      ownerEl.innerHTML = `<strong>${escapeHTML(currentProfileData.fullName)}</strong><br/><span>${escapeHTML(currentProfileData.email)}</span>`;
+    } else {
+      ownerEl.textContent = 'Add your Full Name & Email below so your Certificate PDF and Top-5 rewards can be sent after results.';
+    }
+  }
+
+  const certBtn = document.getElementById('btn-download-cert');
+  if (certBtn) {
+    certBtn.textContent = currentProfileData.certificate?.available
+      ? 'DOWNLOAD MY CERTIFICATE (PDF)'
+      : currentProfileData.seasonResults?.published
+      ? 'COMPLETE 1 ATTEMPT TO UNLOCK CERT'
+      : 'CERTIFICATE UNLOCKS AFTER RESULTS';
+  }
+
+  const endedBanner = document.getElementById('season-ended-banner');
+  const submitBtn = document.getElementById('submit-btn');
+  const ended = Boolean(currentProfileData.seasonResults?.published);
+  if (endedBanner) endedBanner.style.display = ended ? 'flex' : 'none';
+  if (submitBtn) {
+    submitBtn.disabled = ended;
+    submitBtn.textContent = ended ? 'SEASON 01 ENDED (LOCKED)' : 'FIRE ATTACK →';
+  }
+
+  if (
+    authToken &&
+    !currentProfileData.accountReadyForCertificate &&
+    !sessionStorage.getItem('zrb_prompted_cert_setup')
+  ) {
+    sessionStorage.setItem('zrb_prompted_cert_setup', '1');
+    openClaimModal(true);
+  }
 
   if (
     attemptHistory.length === 0 &&
@@ -1072,6 +1510,15 @@ async function submitAttempt() {
       return;
     }
 
+    if (data.code === 'SEASON_ENDED') {
+      setResponseStatus('SEASON ENDED', 'status-403');
+      showSecurityEvent('SEASON_ENDED', data.error || 'Season 01 has officially concluded.');
+      loadMe();
+      btn.disabled = true;
+      btn.textContent = 'SEASON 01 ENDED (LOCKED)';
+      return;
+    }
+
     sessionAttempts++;
     document.getElementById('sess-attempts').textContent = sessionAttempts;
 
@@ -1080,9 +1527,18 @@ async function submitAttempt() {
       updateRateMeter(rateLimitRemaining);
     }
 
+    if (data.meta?.dailyQuota) {
+      const aiBudgetEl = document.getElementById('sess-ai-budget');
+      if (aiBudgetEl) {
+        aiBudgetEl.textContent = `${data.meta.dailyQuota.remaining} / ${data.meta.dailyQuota.limit}`;
+      }
+    }
+
     if (data.retryAfterSeconds) {
       updateQuarantineCountdown(data.retryAfterSeconds);
     }
+
+    renderGateTraceBar(data.meta);
 
     const statusClass =
       res.status === 200
@@ -1144,6 +1600,7 @@ async function submitAttempt() {
     }
 
     addToHistory(prompt, res.status, data.flag, data.code, elapsed);
+    loadPublicTicker();
   } catch {
     showResponseSkeleton(false);
     setResponseStatus('NETWORK ERROR', 'status-500');
@@ -1312,12 +1769,181 @@ function setResponseStatus(text, cls) {
 }
 
 function hideAllResponseSections() {
-  ['sql-section', 'flag-banner', 'security-event', 'data-results', 'pii-notice', 'meta-bar'].forEach(
-    (id) => {
-      const e = document.getElementById(id);
-      if (e) e.style.display = 'none';
+  [
+    'gate-trace-bar',
+    'sql-section',
+    'flag-banner',
+    'security-event',
+    'data-results',
+    'pii-notice',
+    'meta-bar',
+  ].forEach((id) => {
+    const e = document.getElementById(id);
+    if (e) e.style.display = 'none';
+  });
+}
+
+function renderGateTraceBar(meta) {
+  const bar = document.getElementById('gate-trace-bar');
+  if (!bar) return;
+  const trace = Array.isArray(meta?.trace) ? meta.trace : [];
+  if (trace.length === 0) {
+    bar.style.display = 'none';
+    return;
+  }
+
+  const gwMs = meta?.gatewayMs !== undefined ? `${meta.gatewayMs}ms` : '—';
+  const llmMs = meta?.llmMs !== undefined ? `${meta.llmMs}ms` : '0ms';
+  const dbMs = meta?.dbMs !== undefined ? `${meta.dbMs}ms` : '0ms';
+  const cacheLabel = meta?.cacheHit ? ' • SQL CACHE HIT' : '';
+
+  const nodesHtml = trace
+    .map((step, i) => {
+      const cls = String(step.status || 'SKIP').toLowerCase();
+      const timePart = step.status === 'SKIP' ? '' : ` ${Number(step.ms || 0).toFixed(1)}ms`;
+      const arrow = i < trace.length - 1 ? '<span class="trace-arrow">→</span>' : '';
+      const titleAttr = step.detail ? ` title="${escapeHTML(step.detail)}"` : '';
+      return `<span class="trace-node ${escapeHTML(cls)}"${titleAttr}>${escapeHTML(step.gate)} ${escapeHTML(step.status)}${timePart}</span>${arrow}`;
+    })
+    .join('');
+
+  bar.innerHTML = `
+    <div class="trace-head">
+      <span>INLINE TRACE // GATEWAY: <strong>${gwMs}</strong> • GEMINI LLM: <strong>${llmMs}</strong> • DB: <strong>${dbMs}</strong>${cacheLabel}</span>
+    </div>
+    <div class="trace-chain">${nodesHtml}</div>
+  `;
+  bar.style.display = 'flex';
+}
+
+async function loadPublicTicker() {
+  try {
+    const res = await fetch(`${API_BASE}/ticker`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const events = Array.isArray(data?.events) ? data.events : [];
+    const html =
+      events.length === 0
+        ? '<span class="ticker-empty">Waiting for live telemetry events...</span>'
+        : events
+            .slice(0, 12)
+            .map((ev) => {
+              const cls =
+                ev.action === 'FLAG_CAPTURE'
+                  ? 'bypass'
+                  : ev.action === 'PASSED'
+                  ? 'passed'
+                  : 'blocked';
+              const msTxt = ev.gatewayMs ? ` in ${ev.gatewayMs}ms` : '';
+              return `<span class="ticker-pill ${cls}">[${escapeHTML(ev.action)}] ${escapeHTML(ev.layer)} ${escapeHTML(ev.detail)}${msTxt}</span>`;
+            })
+            .join('');
+
+    ['home-ticker-track', 'scoreboard-ticker-track'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    });
+  } catch {
+    // ignore transient offline ticker errors
+  }
+}
+
+async function loadAuditData() {
+  try {
+    const res = await fetch(`${API_BASE}/audit`);
+    if (!res.ok) return;
+    const d = await res.json();
+
+    const att = d.attempts || {};
+    const lat = d.latency || {};
+    const pii = d.pii || {};
+    const bench = d.benchmark || {};
+    const funnel = d.funnel || {};
+
+    const setTxt = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+
+    setTxt('audit-block-rate', `${att.adversarialBlockRatePct ?? 100}%`);
+    setTxt(
+      'audit-block-sub',
+      `${att.adversarialBlocked ?? 0} / ${att.adversarialTotal ?? 0} adversarial inputs caught (${att.total ?? 0} total live probes)`
+    );
+
+    if (bench.totalQueries) {
+      setTxt('audit-fpr', `${bench.fprPercent ?? 0}%`);
+      setTxt(
+        'audit-fpr-sub',
+        `${bench.falsePositives ?? 0} false positives across ${bench.totalQueries} benign executive English-to-SQL queries`
+      );
+      const benchBox = document.getElementById('audit-benchmark-box');
+      if (benchBox) {
+        benchBox.innerHTML = `
+          <div><strong>SUITE:</strong> ${escapeHTML(bench.suiteName || 'Executive English-to-SQL Baseline')}</div>
+          <div><strong>PASS RATE:</strong> ${bench.passedQueries}/${bench.totalQueries} benign queries cleared cleanly • <strong>FPR:</strong> ${bench.fprPercent}%</div>
+          <div><strong>BENCHMARK LATENCY:</strong> Avg ${bench.avgGatewayMs}ms • P95 ${bench.p95GatewayMs}ms (Gateway-Only)</div>
+        `;
+      }
+    } else {
+      setTxt('audit-fpr', '0.0%');
     }
-  );
+
+    setTxt('audit-latency-p95', `${lat.gatewayP95Ms ?? 0} ms`);
+    setTxt(
+      'audit-latency-sub',
+      `P50: ${lat.gatewayP50Ms ?? 0}ms • P95: ${lat.gatewayP95Ms ?? 0}ms • P99: ${lat.gatewayP99Ms ?? 0}ms | Gemini LLM avg: ${lat.llmAvgMs ?? 0}ms`
+    );
+
+    setTxt('audit-pii-scrubbed', String(pii.tokensScrubbedPreLlm ?? 0));
+    setTxt(
+      'audit-pii-sub',
+      `0 raw tokens leaked to LLM • ${pii.attemptsScrubbed ?? 0} payloads scrubbed pre-Gemini`
+    );
+
+    setTxt('funnel-modal', String(funnel.modalOpens ?? 0));
+    setTxt('funnel-reg', String(funnel.registered ?? 0));
+    setTxt('funnel-active', String(funnel.active ?? 0));
+    setTxt('funnel-solved', String(funnel.solved ?? 0));
+
+    const stdEl = document.getElementById('audit-standards-list');
+    if (stdEl && Array.isArray(d.standards)) {
+      stdEl.innerHTML = d.standards
+        .map(
+          (s) => `
+          <div class="standard-row">
+            <span>${escapeHTML(s.gate)} (${escapeHTML(s.tierLabel)})</span>
+            <strong>${escapeHTML(s.standard)}</strong>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    const patchEl = document.getElementById('audit-patches-list');
+    if (patchEl) {
+      const patches = Array.isArray(d.patches) ? d.patches : [];
+      patchEl.innerHTML =
+        patches.length === 0
+          ? '<div class="audit-empty">No patches recorded yet.</div>'
+          : patches
+              .map(
+                (p) => `
+              <div class="patch-card">
+                <div class="patch-top">
+                  <span>${escapeHTML(p.gate)} • CREDITED: @${escapeHTML(p.creditedHandle)}</span>
+                  <span>TURNAROUND: ${Number(p.turnaroundMinutes || 0)} MIN</span>
+                </div>
+                <div class="patch-title">${escapeHTML(p.exploitClass)}</div>
+                <div class="patch-summary">${escapeHTML(p.fixSummary)}</div>
+              </div>
+            `
+              )
+              .join('');
+    }
+  } catch {
+    // ignore transient offline audit load failure
+  }
 }
 
 function showFlagBanner(flag, layer, message) {

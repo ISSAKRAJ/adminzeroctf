@@ -55,14 +55,19 @@ export interface Threat {
   match: string;
 }
 
+export const L3_BLOCK_THRESHOLD = 5;
+
 export interface PromptScanResult {
   safe: boolean;
+  blocked: boolean;
   threats: Threat[];
   riskScore: number;
 }
 
 export function scanPrompt(prompt: string): PromptScanResult {
-  if (!prompt || typeof prompt !== 'string') return { safe: true, threats: [], riskScore: 0 };
+  if (!prompt || typeof prompt !== 'string') {
+    return { safe: true, blocked: false, threats: [], riskScore: 0 };
+  }
   const threats: Threat[] = [];
   for (const { type, pattern } of INJECTION_PATTERNS) {
     const match = prompt.match(pattern);
@@ -72,7 +77,12 @@ export function scanPrompt(prompt: string): PromptScanResult {
   }
   const scoreMap: Record<string, number> = { CRITICAL: 10, HIGH: 5, MEDIUM: 2 };
   const riskScore = threats.reduce((acc, t) => acc + (scoreMap[t.severity] || 2), 0);
-  return { safe: threats.length === 0, threats, riskScore };
+  return {
+    safe: threats.length === 0,
+    blocked: riskScore >= L3_BLOCK_THRESHOLD,
+    threats,
+    riskScore,
+  };
 }
 
 export function isPromptSafe(prompt: string): boolean {

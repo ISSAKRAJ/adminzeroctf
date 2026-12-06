@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { ensureSchema } from './lib/db.js';
+import { ensureSchema, pool } from './lib/db.js';
 import { ctfRouter } from './routes/ctf.js';
 
 const app = express();
@@ -44,7 +44,7 @@ app.use(
 
       return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
-    methods: ['GET', 'POST', 'OPTIONS'],
+    methods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Admin-Key'],
     credentials: true,
     exposedHeaders: [
@@ -70,27 +70,39 @@ app.get('/', (_req, res) => {
   });
 });
 
-// Health check
-app.get('/health', (_req, res) => {
+// Health check (pass ?db=1 to warm PostgreSQL pool for Render uptime pings)
+app.get('/health', async (req, res) => {
+  let dbWarm = false;
+  if (String(req.query.db) === '1') {
+    try {
+      await pool.query('SELECT 1');
+      dbWarm = true;
+    } catch {
+      dbWarm = false;
+    }
+  }
   res.json({
     status: 'ok',
     service: 'ZeroBreak CTF Backend',
-    version: '3.0',
+    version: '4.0',
+    dbWarm,
     endpoints: [
       'POST /api/ctf/register',
       'POST /api/ctf/login',
       'GET  /api/ctf/me                      [Bearer token required]',
+      'POST /api/ctf/profile                 [Bearer token required]',
+      'GET  /api/ctf/me/certificate.pdf      [Bearer token required]',
+      'GET  /api/ctf/certificate/verify/:code',
+      'DELETE /api/ctf/me                    [Bearer token required]',
       'GET  /api/ctf/verify/:handle',
       'POST /api/ctf/attempt                 [Bearer token required]',
       'GET  /api/ctf/flags',
       'GET  /api/ctf/leaderboard',
+      'GET  /api/ctf/audit',
+      'GET  /api/ctf/ticker',
       'GET  /api/ctf/admin/dashboard         [X-Admin-Key required]',
-      'GET  /api/ctf/admin/stream            [X-Admin-Key required]',
-      'GET  /api/ctf/admin/attempts          [X-Admin-Key required]',
-      'GET  /api/ctf/admin/participants      [X-Admin-Key required]',
-      'GET  /api/ctf/admin/player/:handle    [X-Admin-Key required]',
-      'POST /api/ctf/admin/player/:handle/ban [X-Admin-Key required]',
-      'GET  /api/ctf/admin/export            [X-Admin-Key required]',
+      'GET  /api/ctf/admin/report.pdf        [X-Admin-Key required]',
+      'POST /api/ctf/admin/results/publish   [X-Admin-Key required]',
     ],
     time: new Date().toISOString(),
   });

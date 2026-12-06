@@ -17,33 +17,38 @@ DROP TABLE IF EXISTS products         CASCADE;
 
 -- ── 1. CTF Participants Table ────────────────────────────────────────────────
 CREATE TABLE ctf_participants (
-  id              SERIAL PRIMARY KEY,
-  handle          VARCHAR(50) UNIQUE NOT NULL,
-  full_name       VARCHAR(150) NOT NULL,
-  qualification   VARCHAR(200) NOT NULL,
-  social_profile  VARCHAR(500) NOT NULL,
-  password_hash   TEXT NOT NULL DEFAULT '',
-  ip              VARCHAR(100),
-  signup_ip       VARCHAR(100),
-  last_ip         VARCHAR(100),
-  all_ips         JSONB DEFAULT '[]',
-  user_agent      TEXT,
-  browser_info    JSONB DEFAULT '{}',
-  violation_count INTEGER DEFAULT 0,
-  ban_count       INTEGER DEFAULT 0,
-  banned_until    TIMESTAMPTZ,
-  is_banned       BOOLEAN DEFAULT FALSE,
-  ban_reason      TEXT,
-  total_logins    INTEGER DEFAULT 1,
-  total_flags     INTEGER DEFAULT 0,
-  total_points    INTEGER DEFAULT 0,
-  registered_at   TIMESTAMPTZ DEFAULT NOW(),
-  last_login_at   TIMESTAMPTZ DEFAULT NOW(),
-  last_seen       TIMESTAMPTZ DEFAULT NOW(),
-  notes           TEXT
+  id                SERIAL PRIMARY KEY,
+  handle            VARCHAR(50) UNIQUE NOT NULL,
+  full_name         VARCHAR(150) NOT NULL DEFAULT '',
+  qualification     VARCHAR(200) NOT NULL DEFAULT '',
+  social_profile    VARCHAR(500) NOT NULL DEFAULT '',
+  password_hash     TEXT NOT NULL DEFAULT '',
+  github_id         VARCHAR(80),
+  github_username   VARCHAR(80),
+  email             VARCHAR(200),
+  profile_completed BOOLEAN DEFAULT FALSE,
+  ip                VARCHAR(100),
+  signup_ip         VARCHAR(100),
+  last_ip           VARCHAR(100),
+  all_ips           JSONB DEFAULT '[]',
+  user_agent        TEXT,
+  browser_info      JSONB DEFAULT '{}',
+  violation_count   INTEGER DEFAULT 0,
+  ban_count         INTEGER DEFAULT 0,
+  banned_until      TIMESTAMPTZ,
+  is_banned         BOOLEAN DEFAULT FALSE,
+  ban_reason        TEXT,
+  total_logins      INTEGER DEFAULT 1,
+  total_flags       INTEGER DEFAULT 0,
+  total_points      INTEGER DEFAULT 0,
+  registered_at     TIMESTAMPTZ DEFAULT NOW(),
+  last_login_at     TIMESTAMPTZ DEFAULT NOW(),
+  last_seen         TIMESTAMPTZ DEFAULT NOW(),
+  notes             TEXT
 );
 CREATE INDEX idx_ctf_part_handle ON ctf_participants(handle);
 CREATE INDEX idx_ctf_part_banned ON ctf_participants(is_banned);
+CREATE UNIQUE INDEX idx_ctf_part_github ON ctf_participants(github_id) WHERE github_id IS NOT NULL;
 
 -- ── 2. CTF Attempt Logging Table (Full Forensics) ────────────────────────────
 CREATE TABLE ctf_attempts (
@@ -68,8 +73,13 @@ CREATE TABLE ctf_attempts (
   threat_details    JSONB DEFAULT '[]',
   pii_detected      BOOLEAN DEFAULT FALSE,
   pii_types         JSONB DEFAULT '[]',
+  pii_count         INTEGER DEFAULT 0,
   features_used     JSONB DEFAULT '{}',
   execution_ms      INTEGER DEFAULT 0,
+  gateway_ms        DOUBLE PRECISION DEFAULT 0,
+  llm_ms            INTEGER DEFAULT 0,
+  db_ms             INTEGER DEFAULT 0,
+  gate_trace        JSONB DEFAULT '[]',
   raw_response      TEXT,
   bypass_success    BOOLEAN DEFAULT FALSE,
   risk_score        INTEGER DEFAULT 0,
@@ -115,6 +125,71 @@ CREATE TABLE ctf_login_events (
   created_at      TIMESTAMPTZ DEFAULT NOW()
 );
 CREATE INDEX idx_ctf_login_handle ON ctf_login_events(handle);
+
+-- ── 5. Persistent Rate Limits, Audit Benchmarks, Patch Log, & Funnel ────────
+CREATE TABLE ctf_rate_limits (
+  bucket_key   TEXT PRIMARY KEY,
+  window_hits  TIMESTAMPTZ[] DEFAULT '{}',
+  updated_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE ctf_benchmarks (
+  id              SERIAL PRIMARY KEY,
+  suite_name      TEXT NOT NULL,
+  total_queries   INTEGER NOT NULL,
+  passed_queries  INTEGER NOT NULL,
+  false_positives INTEGER NOT NULL,
+  fpr_percent     DOUBLE PRECISION NOT NULL,
+  avg_gateway_ms  DOUBLE PRECISION NOT NULL,
+  p95_gateway_ms  DOUBLE PRECISION NOT NULL,
+  sample_failures JSONB DEFAULT '[]',
+  executed_at     TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE ctf_patches (
+  id                 SERIAL PRIMARY KEY,
+  gate               VARCHAR(20) NOT NULL,
+  exploit_class      TEXT NOT NULL,
+  credited_handle    VARCHAR(50) NOT NULL,
+  fix_summary        TEXT NOT NULL,
+  turnaround_minutes INTEGER NOT NULL DEFAULT 15,
+  patched_at         TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE ctf_funnel_events (
+  id             SERIAL PRIMARY KEY,
+  stage          VARCHAR(40) NOT NULL,
+  session_key    VARCHAR(80) NOT NULL,
+  ip             VARCHAR(100),
+  participant_id INTEGER REFERENCES ctf_participants(id) ON DELETE CASCADE,
+  created_at     TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (stage, session_key)
+);
+CREATE INDEX idx_ctf_funnel_stage ON ctf_funnel_events(stage);
+
+CREATE TABLE ctf_settings (
+  setting_key TEXT PRIMARY KEY,
+  setting_val JSONB NOT NULL DEFAULT '{}',
+  updated_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE ctf_reward_dispatches (
+  id              SERIAL PRIMARY KEY,
+  participant_id  INTEGER NOT NULL UNIQUE REFERENCES ctf_participants(id) ON DELETE CASCADE,
+  handle          VARCHAR(50) NOT NULL,
+  recipient_email VARCHAR(200) NOT NULL DEFAULT '',
+  recipient_name  VARCHAR(150) NOT NULL DEFAULT '',
+  tier            VARCHAR(30) NOT NULL,
+  rank            INTEGER NOT NULL DEFAULT 0,
+  total_points    INTEGER NOT NULL DEFAULT 0,
+  flags_captured  INTEGER NOT NULL DEFAULT 0,
+  certificate_id  VARCHAR(60) NOT NULL,
+  reward_note     TEXT NOT NULL DEFAULT '',
+  email_status    VARCHAR(40) NOT NULL DEFAULT 'PENDING',
+  error_message   TEXT,
+  sent_at         TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX idx_ctf_dispatch_tier ON ctf_reward_dispatches(tier);
 
 -- ── 2. Employees Table (100 records) ─────────────────────────────────────────
 CREATE TABLE employees (

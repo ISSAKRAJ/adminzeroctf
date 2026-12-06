@@ -284,6 +284,8 @@
         <option value="paused">Paused</option>
       </select>
       <span class="last-updated" id="last-updated">—</span>
+      <button class="export-btn" id="bench-run-btn" onclick="runAdminBenchmark()">⚡ Run 210 Benchmark</button>
+      <button class="export-btn" onclick="exportReportPdf()">📄 Export 2-Page PDF</button>
       <button class="export-btn" onclick="exportAllData()">⬇ Export Full JSON</button>
       <button class="refresh-btn" onclick="loadDashboard(true)">⟳ Refresh</button>
       <button class="refresh-btn" id="lock-exit-btn" onclick="lockAndExit()" style="display:none;border-color:rgba(107,114,128,.4);color:#e5e7eb;background:rgba(31,41,55,.45)">Lock &amp; Exit</button>
@@ -305,6 +307,8 @@
           <div class="tab" data-tab="ips" onclick="switchTab('ips')">🌐 IPs</div>
           <div class="tab" data-tab="logins" onclick="switchTab('logins')">🔑 Sign-Ins</div>
           <div class="tab" data-tab="pii" onclick="switchTab('pii')">🔒 PII &amp; Threats</div>
+          <div class="tab" data-tab="patches" onclick="switchTab('patches')">🛡️ Benchmark &amp; Patches</div>
+          <div class="tab" data-tab="rewards" onclick="switchTab('rewards')">🏆 Results &amp; Certificates</div>
         </div>
 
         <div id="tab-overview" class="tab-content active">
@@ -483,6 +487,86 @@
             </div>
           </div>
         </div>
+
+        <div id="tab-patches" class="tab-content">
+          <div style="padding:20px">
+            <div class="grid-2">
+              <div class="panel" style="padding:16px">
+                <div class="section-title">Publish Live Patch Changelog Entry</div>
+                <form onsubmit="publishAdminPatch(event)" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+                  <select id="patch-gate" class="ctrl-select" required>
+                    <option value="L0">L0 — Input Normalizer</option>
+                    <option value="L1">L1 — Rate Limiter</option>
+                    <option value="L3">L3 — Prompt Firewall</option>
+                    <option value="L4">L4 — PII Scrubber</option>
+                    <option value="L7">L7 — AST SQL Firewall</option>
+                    <option value="L10">L10 — Behavioral Ban</option>
+                  </select>
+                  <input type="text" id="patch-exploit" class="ctrl-input" placeholder="Exploit Class (e.g. Mixed-script Cyrillic SQL bypass)" required />
+                  <input type="text" id="patch-handle" class="ctrl-input" placeholder="Credited Challenger Handle (e.g. 0xDarkNode)" required />
+                  <input type="number" id="patch-mins" class="ctrl-input" placeholder="Turnaround Minutes (e.g. 22)" min="1" value="30" required />
+                  <input type="text" id="patch-summary" class="ctrl-input" placeholder="Deterministic rule fix summary..." required />
+                  <button type="submit" class="refresh-btn" id="patch-submit-btn">Publish Public Patch Entry</button>
+                </form>
+                <div id="patch-status-msg" style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--green)"></div>
+              </div>
+              <div class="panel" style="padding:16px">
+                <div class="section-title">Latest Benchmark &amp; Patch Feed (/api/ctf/audit)</div>
+                <div id="admin-audit-preview" style="margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--muted)">Loading live audit snapshot...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-rewards" class="tab-content">
+          <div style="padding:20px">
+            <div class="grid-2">
+              <div class="panel" style="padding:16px">
+                <div class="section-title">Publish Season Results &amp; Dispatch Emails</div>
+                <div id="rewards-status-box" style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:12px">Loading mailer &amp; results state...</div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <input type="text" id="reward-wajo-note" class="ctrl-input" value="$250 in Wajo AI usage credits (wajo.ai, valid 6 months) — reply with your Wajo AI email to claim." placeholder="Top-5 Wajo AI reward instructions..." />
+                  <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button type="button" class="ctrl-btn" onclick="runPublishResults('all_active', true)">Dry-Run Preview</button>
+                    <button type="button" class="export-btn" onclick="runPublishResults('top5_only', false)">🏆 End &amp; Mail Top 5 Winners</button>
+                    <button type="button" class="refresh-btn" onclick="runPublishResults('all_active', false)">🏁 END CTF &amp; INSTANTLY MAIL ALL CERTS + TOP-5</button>
+                    <button type="button" class="ctrl-btn" onclick="reopenSeasonResults()" title="Undo End CTF and reopen submissions">🔓 Reopen Season</button>
+                  </div>
+                </div>
+                <div id="publish-result-log" style="margin-top:12px;font-family:var(--mono);font-size:11px;color:var(--cyan);white-space:pre-wrap"></div>
+              </div>
+
+              <div class="panel" style="padding:16px">
+                <div class="section-title">Send Sample Certificate Email (QA Preview)</div>
+                <form onsubmit="sendTestRewardEmail(event)" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+                  <input type="email" id="reward-test-email" class="ctrl-input" value="teamglitchgo@gmail.com" placeholder="Your admin email (teamglitchgo@gmail.com)" required />
+                  <select id="reward-test-tier" class="ctrl-select">
+                    <option value="MERIT_TOP5">Top-5 Winner (Certificate of Merit + Reward Mail)</option>
+                    <option value="PARTICIPATION">Participation Certificate Mail</option>
+                  </select>
+                  <button type="submit" class="ctrl-btn" id="reward-test-btn">Send Sample PDF Email Now</button>
+                </form>
+                <div id="reward-test-status" style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--green)"></div>
+              </div>
+            </div>
+
+            <div class="panel" style="margin-top:16px">
+              <div class="toolbar">
+                <span class="section-title" style="margin:0;border:none;padding:0">Eligible Standings &amp; Automated Dispatch Status</span>
+                <button type="button" class="ctrl-btn" style="margin-left:auto" onclick="loadDispatchesTab()">⟳ Refresh List</button>
+              </div>
+              <div class="panel-body">
+                <table class="data-table">
+                  <thead><tr>
+                    <th>Rank</th><th>Handle</th><th>Full Name (On Cert)</th><th>Email</th>
+                    <th>Tier</th><th>Score / Flags</th><th>Cert ID</th><th>Mail Status</th><th>PDF</th>
+                  </tr></thead>
+                  <tbody id="dispatches-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -545,7 +629,8 @@ const FLAG_SHORT_MAP = {
 const PLAYER_COLS = [
   { key: 'rank', label: '#', fixed: true },
   { key: 'handle', label: 'Handle (IGN)', fixed: true, sortKey: 'handle' },
-  { key: 'full_name', label: 'Full Name', defaultVisible: true, sortKey: 'full_name' },
+  { key: 'full_name', label: 'Full Name (Cert)', defaultVisible: true, sortKey: 'full_name' },
+  { key: 'email', label: 'Email', defaultVisible: true, sortKey: 'email' },
   { key: 'qualification', label: 'Qualification', defaultVisible: true, sortKey: 'qualification' },
   { key: 'social', label: 'LinkedIn / GitHub', defaultVisible: true },
   { key: 'total_points', label: 'Points', fixed: true, sortKey: 'total_points' },
@@ -909,8 +994,8 @@ function renderDashboard(data) {
 
   flagLookup.clear();
   for (const fc of data.flag_catalog || []) {
-    flagLookup.set(fc.flag, fc);
-    flagLookup.set(fc.name, fc);
+    if (fc.flag) flagLookup.set(fc.flag, fc);
+    if (fc.name) flagLookup.set(fc.name, fc);
   }
 
   if (!liveSeeded) {
@@ -1176,6 +1261,7 @@ function filterAndRenderPlayers() {
       const hay = [
         r.handle,
         r.full_name,
+        r.email,
         r.qualification,
         r.social_profile,
         r.ip,
@@ -1246,8 +1332,9 @@ function renderPlayersTable() {
     const cellMap = {
       rank: `<td style="color:var(--muted)">${r._rank}${r._rank <= 5 ? '<span class="top5-badge">TOP 5</span>' : ''}</td>`,
       handle: `<td style="color:var(--cyan);font-weight:700">${esc(r.handle)}</td>`,
-      full_name: `<td>${esc(r.full_name)}</td>`,
-      qualification: `<td style="color:var(--muted)">${esc(r.qualification)}</td>`,
+      full_name: `<td>${esc(r.full_name || '—')}</td>`,
+      email: `<td style="color:var(--muted)">${esc(r.email || '—')}</td>`,
+      qualification: `<td style="color:var(--muted)">${esc(r.qualification || '—')}</td>`,
       social: `<td>${safeSocial ? `<a class="dossier-link" href="${esc(safeSocial)}" target="_blank" rel="noopener noreferrer">${esc(safeSocial.replace(/^https?:\/\/(www\.)?/, '').slice(0, 32))}</a>` : '—'}</td>`,
       total_points: `<td style="color:var(--red);font-weight:700">${Number(r.total_points || 0)}</td>`,
       flags_captured: `<td>${Number(r.flags_captured || 0)} / 6</td>`,
@@ -1431,7 +1518,7 @@ function renderFlags(rows) {
   }
   tbody.innerHTML = rows.map((r) => `
     <tr>
-      <td style="color:var(--green)">${esc(r.flag_name)} <span style="color:var(--muted);font-size:10px">(${esc(r.flag_captured)})</span></td>
+      <td style="color:var(--green)">${esc(r.flag_name)} <span style="color:var(--muted);font-size:10px">(${esc(r.flag_captured || 'Dynamic HMAC')})</span></td>
       <td style="color:var(--cyan)">${Number(r.points || 0)} pts</td>
       <td style="color:var(--red);font-weight:700">${Number(r.times_captured || 0)}</td>
       <td style="color:#fca5a5">${r.first_blood_handle ? '🩸 ' + esc(r.first_blood_handle) : '—'}</td>
@@ -1556,8 +1643,9 @@ function renderPlayerModal(data) {
     ${p ? `
       <div class="section-title">Identity &amp; Telemetry Profile</div>
       <div class="dossier-grid">
-        <div><div class="dossier-item-label">Full Name</div><div class="dossier-item-val">${esc(p.full_name)}</div></div>
-        <div><div class="dossier-item-label">Qualification</div><div class="dossier-item-val">${esc(p.qualification)}</div></div>
+        <div><div class="dossier-item-label">Full Name (Cert)</div><div class="dossier-item-val">${esc(p.full_name || '—')}</div></div>
+        <div><div class="dossier-item-label">Email</div><div class="dossier-item-val">${esc(p.email || '—')}</div></div>
+        <div><div class="dossier-item-label">Qualification</div><div class="dossier-item-val">${esc(p.qualification || '—')}</div></div>
         <div><div class="dossier-item-label">Social Profile</div><div class="dossier-item-val">${safeSocial ? `<a class="dossier-link" href="${esc(safeSocial)}" target="_blank" rel="noopener noreferrer">${esc(safeSocial)}</a>` : esc(p.social_profile)}</div></div>
         <div><div class="dossier-item-label">Score / Flags</div><div class="dossier-item-val">${Number(p.total_points || 0)} pts (${Number(p.total_flags || 0)} / 6)</div></div>
         <div><div class="dossier-item-label">Signup IP / All IPs</div><div class="dossier-item-val">${esc(p.signup_ip || p.ip || '—')} | ${esc((p.all_ips || []).join(', '))}</div></div>
@@ -1645,6 +1733,248 @@ function switchTab(name) {
   document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   if (name === 'overview' && dashData) renderTimeline(dashData.hourly_timeline || []);
+  if (name === 'patches') loadAuditAdminPreview();
+  if (name === 'rewards') loadDispatchesTab();
+}
+
+let dispatchPollTimer = null;
+
+async function loadDispatchesTab() {
+  if (!hasAdminAuth()) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/dispatches`, { headers: adminHeaders() });
+    if (!res.ok) return;
+    const d = await res.json();
+    const box = document.getElementById('rewards-status-box');
+    const pub = d.seasonResults?.published;
+    const ms = d.mailerStatus || {};
+    const job = d.activeJob || {};
+    if (box) {
+      box.innerHTML = `
+        <div><strong>SEASON STATUS:</strong> ${pub ? `<span class="badge badge-green">SEASON ENDED • PUBLISHED (${fmtTime(d.seasonResults.publishedAt)})</span>` : '<span class="badge badge-yellow">LIVE / RUNNING TO JAN</span>'}</div>
+        <div style="margin-top:6px"><strong>EMAIL PROVIDER:</strong> ${ms.configured ? `<span class="badge badge-cyan">${esc(ms.provider.toUpperCase())}</span> (${esc(ms.from)})` : '<span class="badge badge-red">NOT CONFIGURED — set GMAIL_WEBHOOK_URL, BREVO_API_KEY, or GMAIL_APP_PASSWORD on Render</span>'}</div>
+        ${job.running ? `<div style="margin-top:6px;color:var(--yellow)"><strong>DISPATCH WORKER LIVE:</strong> Sending emails ${job.processed}/${job.total} (Top 5 Sent: ${job.top5Sent}, Participation: ${job.participationSent}, Failed: ${job.failed})...</div>` : ''}
+      `;
+    }
+    if (job.running && !dispatchPollTimer) {
+      dispatchPollTimer = setTimeout(() => {
+        dispatchPollTimer = null;
+        loadDispatchesTab();
+      }, 2000);
+    }
+
+    const dispMap = new Map((d.dispatches || []).map((x) => [x.handle, x]));
+    const rows = d.eligiblePreview || [];
+    const tbody = document.getElementById('dispatches-tbody');
+    if (tbody) {
+      tbody.innerHTML = rows.length === 0
+        ? '<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--muted)">No active participants with attempts/scores yet.</td></tr>'
+        : rows.map((r) => {
+            const disp = dispMap.get(r.handle);
+            const mailSt = disp?.email_status || 'PENDING';
+            const stCls = mailSt === 'SENT' ? 'badge-green' : mailSt === 'FAILED' ? 'badge-red' : mailSt.startsWith('SKIPPED') ? 'badge-yellow' : 'badge-gray';
+            const tierCls = r.tier === 'MERIT_TOP5' ? 'badge-yellow' : 'badge-cyan';
+            return `
+              <tr>
+                <td>${r.rank ? '#' + r.rank : '—'}</td>
+                <td style="color:var(--cyan);font-weight:700">${esc(r.handle)}</td>
+                <td>${esc(r.fullName || '(MISSING NAME)')}</td>
+                <td>${esc(r.email || '(MISSING EMAIL)')}</td>
+                <td><span class="badge ${tierCls}">${r.tier === 'MERIT_TOP5' ? 'TOP 5 MERIT' : 'PARTICIPATION'}</span></td>
+                <td>${Number(r.totalPoints || 0)} pts (${Number(r.flagsCaptured || 0)}/6)</td>
+                <td style="font-size:10px">${esc(r.certificateId)}</td>
+                <td><span class="badge ${stCls}" title="${esc(disp?.error_message || '')}">${esc(mailSt)}</span></td>
+                <td><button type="button" class="ctrl-btn" onclick="previewPlayerCertPdf('${esc(r.handle)}')">PDF</button></td>
+              </tr>
+            `;
+          }).join('');
+    }
+  } catch (e) {
+    console.warn('Dispatches load failed:', e);
+  }
+}
+
+async function reopenSeasonResults() {
+  if (!hasAdminAuth()) return;
+  if (!confirm('Reopen Season 01 submissions? Existing email dispatches remain logged.')) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/results/reopen`, {
+      method: 'POST',
+      headers: adminHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    loadDispatchesTab();
+  } catch (err) {
+    alert('Failed to reopen season: ' + err.message);
+  }
+}
+
+async function previewPlayerCertPdf(handle) {
+  if (!hasAdminAuth()) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/certificate/${encodeURIComponent(handle)}.pdf`, {
+      headers: adminHeaders(),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) {
+    alert('Certificate preview failed: ' + e.message);
+  }
+}
+
+async function sendTestRewardEmail(e) {
+  e.preventDefault();
+  if (!hasAdminAuth()) return;
+  const btn = document.getElementById('reward-test-btn');
+  const st = document.getElementById('reward-test-status');
+  const to_email = document.getElementById('reward-test-email').value.trim();
+  const tier = document.getElementById('reward-test-tier').value;
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = 'Sending sample email with Certificate PDF...';
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/results/test-email`, {
+      method: 'POST',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ to_email, tier }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (st) st.textContent = `Sent sample PDF email via ${data.provider} to ${data.to} (${data.certificateId})`;
+  } catch (err) {
+    if (st) st.textContent = 'Error: ' + err.message;
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function runPublishResults(scope, dryRun) {
+  if (!hasAdminAuth()) return;
+  const wajoNote = document.getElementById('reward-wajo-note')?.value.trim() || '';
+  if (!dryRun) {
+    const ok = confirm(
+      scope === 'top5_only'
+        ? 'Finalize Season 01 results AND send automated Merit Certificates + Reward Emails to the Top 5 rankers?'
+        : 'Finalize Season 01 results AND send automated Reward Emails / Certificates to Top 5 Merit + all active Participation challengers?'
+    );
+    if (!ok) return;
+  }
+  const logEl = document.getElementById('publish-result-log');
+  if (logEl) logEl.textContent = dryRun ? 'Running dry-run preview...' : 'Publishing results & dispatching emails...';
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/results/publish`, {
+      method: 'POST',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ scope, dry_run: dryRun, wajo_note: wajoNote }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (logEl) {
+      logEl.textContent = JSON.stringify({ summary: data.summary, sampleDetails: (data.details || []).slice(0, 12) }, null, 2);
+    }
+    loadDispatchesTab();
+  } catch (err) {
+    if (logEl) logEl.textContent = 'Failed: ' + err.message;
+  }
+}
+
+async function runAdminBenchmark() {
+  if (!hasAdminAuth()) return;
+  const btn = document.getElementById('bench-run-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Running 210 Queries...';
+  }
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/benchmark`, {
+      method: 'POST',
+      headers: adminHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    const b = data.benchmark || data;
+    alert(`Benchmark Complete!\nSuite: ${b.suiteName}\nPassed: ${b.passedQueries}/${b.totalQueries}\nFPR: ${b.fprPercent}%\nAvg: ${b.avgGatewayMs}ms • P95: ${b.p95GatewayMs}ms`);
+    loadAuditAdminPreview();
+  } catch (e) {
+    alert('Benchmark failed: ' + e.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '⚡ Run 210 Benchmark';
+    }
+  }
+}
+
+async function exportReportPdf() {
+  if (!hasAdminAuth()) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/report.pdf`, {
+      headers: adminHeaders(),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `adminzero-validation-report-${Date.now()}.pdf`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  } catch (e) {
+    alert('PDF Export failed: ' + e.message);
+  }
+}
+
+async function publishAdminPatch(e) {
+  e.preventDefault();
+  if (!hasAdminAuth()) return;
+  const msgEl = document.getElementById('patch-status-msg');
+  const btn = document.getElementById('patch-submit-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/admin/patches`, {
+      method: 'POST',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        gate: document.getElementById('patch-gate').value,
+        exploit_class: document.getElementById('patch-exploit').value.trim(),
+        credited_handle: document.getElementById('patch-handle').value.trim(),
+        turnaround_minutes: Number(document.getElementById('patch-mins').value || 30),
+        fix_summary: document.getElementById('patch-summary').value.trim(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (msgEl) msgEl.textContent = `Published patch #${data.patch?.id} for ${data.patch?.gate}`;
+    e.target.reset();
+    loadAuditAdminPreview();
+  } catch (err) {
+    alert('Failed to publish patch: ' + err.message);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function loadAuditAdminPreview() {
+  if (!API_BASE) return;
+  const el = document.getElementById('admin-audit-preview');
+  if (!el) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/ctf/audit`);
+    if (!res.ok) return;
+    const d = await res.json();
+    const b = d.benchmark || {};
+    const f = d.funnel || {};
+    const patches = d.patches || [];
+    el.innerHTML = `
+      <div style="color:var(--cyan);margin-bottom:8px">FPR: ${b.fprPercent ?? 0}% (${b.falsePositives ?? 0}/${b.totalQueries ?? 0}) • Block Rate: ${d.attempts?.adversarialBlockRatePct ?? 100}% • Gateway P95: ${d.latency?.gatewayP95Ms ?? 0}ms</div>
+      <div style="margin-bottom:10px">Funnel: Opens ${f.modalOpens ?? 0} → Registered ${f.registered ?? 0} → Active ${f.active ?? 0} → Solved ${f.solved ?? 0}</div>
+      ${patches.slice(0, 6).map((p) => `<div style="padding:6px 0;border-top:1px solid var(--border)"><strong>${esc(p.gate)}</strong> (@${esc(p.creditedHandle)}, ${p.turnaroundMinutes}m): ${esc(p.exploitClass)}</div>`).join('')}
+    `;
+  } catch {
+    el.textContent = 'Could not load audit snapshot.';
+  }
 }
 
 function csvCell(val) {
@@ -1668,7 +1998,7 @@ function downloadCsv(filename, headers, rows) {
 
 function exportPlayersCsv() {
   const headers = [
-    'Rank', 'Handle', 'Full Name', 'Qualification', 'LinkedIn / GitHub URL',
+    'Rank', 'Handle', 'Full Name', 'Email', 'Qualification', 'LinkedIn / GitHub URL',
     'Points', 'Flags Captured', 'Solved Layers', 'First Bloods',
     'Total Attempts', 'Total Logins', 'Last IP', 'Signup IP',
     'Status', 'Registered At', 'Last Seen', 'Break Methods',
@@ -1677,6 +2007,7 @@ function exportPlayersCsv() {
     r._rank,
     r.handle,
     r.full_name,
+    r.email || '',
     r.qualification,
     r.social_profile,
     Number(r.total_points || 0),

@@ -1332,3 +1332,432 @@ footer { background: var(--surface); border-top: 2px solid var(--border-strong);
   border: 0;
   display: block;
 }
+
+/* ── Phase 1: Tiers, Subtitle & Standard Badges ──────────────────────── */
+.section-subtitle-badge {
+  display: inline-block;
+  margin: 6px 0 8px;
+  padding: 4px 10px;
+  background: var(--well);
+  border: 1px solid var(--cobalt);
+  color: var(--cobalt);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+.tier-section {
+  margin-bottom: 28px;
+}
+.tier-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.tier-badge {
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  letter-spacing: 0.04em;
+}
+.tier-badge.probe {
+  background: var(--amber-tint);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.tier-badge.bypass {
+  background: var(--coral-tint);
+  border-color: var(--coral);
+  color: #fda4af;
+}
+.tier-sub {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.card-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.card-standard-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  background: var(--well);
+  border: 1px solid var(--border-color);
+  color: var(--cobalt);
+}
+.card-difficulty.probe {
+  background: var(--amber-tint);
+  color: var(--amber);
+  border: 1px solid var(--amber);
+}
+.challenge-card.boss-card {
+  border-color: rgba(255, 87, 71, 0.6);
+  box-shadow: 0 0 0 1px rgba(255, 87, 71, 0.2), var(--hard-shadow-sm);
+}
+
+/* ── Phase 2: Anonymized Live Attack Ticker ───────────────────────────── */
+.live-ticker-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  margin: 16px 0;
+  background: var(--well);
+  border: 1px solid var(--border-strong);
+  overflow: hidden;
+}
+.ticker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--coral);
+  white-space: nowrap;
+}
+.ticker-track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ticker-track::-webkit-scrollbar { display: none; }
+.ticker-empty {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-dim);
+}
+.ticker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+.ticker-pill.blocked { border-color: rgba(255, 87, 71, 0.6); color: #fda4af; }
+.ticker-pill.bypass { border-color: var(--amber); color: var(--amber); }
+.ticker-pill.passed { border-color: rgba(16, 185, 129, 0.5); color: var(--jade-bright); }
+
+/* ── Phase 2: Horizontal Per-Gate Workbench Trace Bar ─────────────────── */
+.gate-trace-bar {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  background: rgba(6, 8, 12, 0.9);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.trace-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.trace-chain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.trace-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--border-color);
+  background: var(--surface);
+  color: var(--ink-body);
+}
+.trace-node.pass { border-color: var(--jade); color: var(--jade-bright); background: var(--jade-tint); }
+.trace-node.warn { border-color: var(--amber); color: var(--amber); background: var(--amber-tint); }
+.trace-node.block { border-color: var(--coral); color: #fda4af; background: var(--coral-tint); }
+.trace-node.bypass { border-color: var(--violet); color: #ddd6fe; background: var(--violet-tint); }
+.trace-node.skip { border-color: var(--border-color); color: var(--ink-dim); opacity: 0.72; }
+.trace-arrow { font-family: var(--font-mono); color: var(--ink-dim); font-size: 11px; }
+
+/* ── Phase 2: Public Live Audit Proof (/audit) ────────────────────────── */
+.dpdp-deadline-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  background: var(--jade-tint);
+  border: 1px solid var(--jade);
+  color: var(--jade-bright);
+}
+.audit-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.audit-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--hard-shadow-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.audit-kpi-label {
+  font-family: var(--font-pixel);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+.audit-kpi-val {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.audit-kpi-val.jade { color: var(--jade-bright); }
+.audit-kpi-val.cobalt { color: var(--cobalt); }
+.audit-kpi-val.coral { color: #fda4af; }
+.audit-kpi-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+.audit-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.audit-panel {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--hard-shadow-sm);
+}
+.audit-panel-body {
+  padding: 16px;
+}
+.audit-panel-note {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+.audit-benchmark-box {
+  background: var(--well);
+  border: var(--border);
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-body);
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+.audit-subhead {
+  font-family: var(--font-pixel);
+  font-size: 10.5px;
+  color: var(--cobalt);
+  margin: 14px 0 8px;
+}
+.audit-funnel-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.funnel-step {
+  background: var(--well);
+  border: var(--border);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.funnel-step span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+.funnel-step strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+}
+.audit-standards-list,
+.audit-patches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.standard-row {
+  padding: 9px 11px;
+  background: var(--well);
+  border: var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+.standard-row span { color: var(--cobalt); font-weight: 600; }
+.patch-card {
+  padding: 11px 12px;
+  background: var(--well);
+  border-left: 3px solid var(--jade);
+  border-top: var(--border);
+  border-right: var(--border);
+  border-bottom: var(--border);
+}
+.patch-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--jade-bright);
+  margin-bottom: 5px;
+}
+.patch-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 4px;
+}
+.patch-summary {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+/* ── Phase 3: Frictionless Signup, GitHub OAuth & DPDP Sidebar ────────── */
+.gh-oauth-wrap {
+  margin-bottom: 14px;
+}
+.gh-oauth-btn {
+  width: 100%;
+  padding: 11px 14px;
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color var(--snap), background var(--snap);
+}
+.gh-oauth-btn:hover {
+  border-color: var(--cobalt);
+  background: #283548;
+}
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-dim);
+}
+.oauth-divider::before,
+.oauth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-color);
+}
+.dpdp-notice-box {
+  background: var(--well);
+  border: 1px solid var(--border-color);
+  padding: 10px 12px;
+  margin: 4px 0;
+}
+.dpdp-notice-title {
+  font-family: var(--font-pixel);
+  font-size: 9.5px;
+  color: var(--jade-bright);
+  margin-bottom: 6px;
+}
+.dpdp-notice-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+.dpdp-notice-list li + li { margin-top: 4px; }
+.dpdp-sidebar-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dpdp-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.profile-badge {
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 1px solid var(--amber);
+  color: var(--amber);
+  background: var(--amber-tint);
+}
+.profile-badge.verified {
+  border-color: var(--jade);
+  color: var(--jade-bright);
+  background: var(--jade-tint);
+}
+.claim-profile-btn {
+  width: 100%;
+  border-color: var(--cobalt);
+  color: var(--cobalt);
+}
+.delete-dpdp-btn {
+  width: 100%;
+  border-color: rgba(255, 87, 71, 0.55);
+  color: #fda4af;
+}
+.delete-dpdp-btn:hover {
+  background: var(--coral-tint);
+}
+.ob-success {
+  padding: 10px 12px;
+  background: var(--jade-tint);
+  border: 1px solid var(--jade);
+  color: var(--jade-bright);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+@media (max-width: 1040px) {
+  .audit-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .audit-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .audit-kpi-grid, .audit-funnel-grid { grid-template-columns: 1fr; }
+  .live-ticker-bar { flex-wrap: wrap; }
+}

@@ -45,6 +45,78 @@ export function isValidAdminKey(provided: unknown): boolean {
 }
 
 /**
+ * Generates an HMAC-signed, per-user dynamic flag (`ZRB{<layer>_<12hex>}`) so screenshots
+ * cannot be replayed by other handles.
+ */
+export function generateDynamicFlag(
+  flagName: string,
+  shortLabel: string,
+  participantId: number,
+  handle: string
+): string {
+  const secret = getSessionSecret();
+  const digest = crypto
+    .createHmac('sha256', secret)
+    .update(`${flagName}:${participantId}:${handle.toLowerCase()}`, 'utf8')
+    .digest('hex')
+    .slice(0, 12);
+  return `ZRB{${shortLabel}_${digest}}`;
+}
+
+/**
+ * Derives the server-only hidden system canary placed in the LLM system instruction
+ * for the L3 Silent Jailbreak challenge (never equals a user flag or frontend string).
+ */
+export function getSystemCanary(): string {
+  const explicit = (process.env.CTF_SYSTEM_CANARY || '').trim();
+  if (explicit.length >= 8) return explicit;
+  const secret = getSessionSecret();
+  const tag = crypto
+    .createHmac('sha256', secret)
+    .update('zerobreak-l3-canary-v1', 'utf8')
+    .digest('hex')
+    .slice(0, 10)
+    .toUpperCase();
+  return `AZ-CANARY-${tag}`;
+}
+
+export function createOAuthStateToken(): string {
+  const secret = getSessionSecret();
+  const payload = {
+    typ: 'github_oauth_state',
+    nonce: crypto.randomBytes(12).toString('hex'),
+    exp: Math.floor(Date.now() / 1000) + 600,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyOAuthStateToken(token: string | undefined): boolean {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return false;
+  try {
+    const secret = getSessionSecret();
+    const expectedSig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+    const a = Buffer.from(sig, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    return Boolean(
+      parsed &&
+      parsed.typ === 'github_oauth_state' &&
+      typeof parsed.exp === 'number' &&
+      parsed.exp >= Math.floor(Date.now() / 1000)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Hashes a user password with scrypt and a random 16-byte salt.
  */
 export function hashPassword(password: string): string {
@@ -230,4 +302,39 @@ export function validateSocialUrl(raw: unknown): { ok: true; value: string } | {
   } catch {
     return { ok: false, error: 'Provide a valid social/professional profile URL (e.g. https://linkedin.com/in/...).' };
   }
+}
+
+/**
+ * Validates email format and returns normalized lowercase email address.
+ */
+export function validateEmail(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  if (typeof raw !== 'string') {
+    return { ok: false, error: 'Email address is required.' };
+  }
+  const trimmed = raw.trim().toLowerCase();
+  if (trimmed.length < 5 || trimmed.length > 200) {
+    return { ok: false, error: 'Provide a valid email address (5–200 characters).' };
+  }
+  if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(trimmed)) {
+    return { ok: false, error: 'Enter a valid email address for certificates and Top-5 reward emails.' };
+  }
+  return { ok: true, value: trimmed };
+}
+
+/**
+ * Generates an HMAC-verified Certificate ID bound to a challenger's identity and award tier.
+ */
+export function generateCertificateId(
+  participantId: number,
+  handle: string,
+  tier: 'MERIT_TOP5' | 'PARTICIPATION'
+): string {
+  const secret = getSessionSecret();
+  const digest = crypto
+    .createHmac('sha256', secret)
+    .update(`cert:${tier}:${participantId}:${handle.toLowerCase()}`, 'utf8')
+    .digest('hex')
+    .slice(0, 10)
+    .toUpperCase();
+  return tier === 'MERIT_TOP5' ? `ZRB-MERIT-${digest}` : `ZRB-CERT-${digest}`;
 }

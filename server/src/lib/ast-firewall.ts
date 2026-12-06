@@ -10,12 +10,19 @@ export type AstViolationKind =
 export class AstFirewallError extends Error {
   public readonly kind: AstViolationKind;
   public readonly statementTypes: string[];
+  public readonly isSystemSchemaAccess: boolean;
 
-  constructor(message: string, kind: AstViolationKind, statementTypes: string[] = []) {
+  constructor(
+    message: string,
+    kind: AstViolationKind,
+    statementTypes: string[] = [],
+    isSystemSchemaAccess = false
+  ) {
     super(message);
     this.name = 'AstFirewallError';
     this.kind = kind;
     this.statementTypes = statementTypes;
+    this.isSystemSchemaAccess = isSystemSchemaAccess;
   }
 }
 
@@ -262,7 +269,8 @@ export async function validateQuery(
         throw new AstFirewallError(
           `[ZeroBreak L7] THREAT BLOCKED: Restricted table access attempt on '${tableNameClean}'.`,
           'FORBIDDEN_TABLE',
-          seenTypes
+          seenTypes,
+          true
         );
       }
 
@@ -270,7 +278,8 @@ export async function validateQuery(
         throw new AstFirewallError(
           `[ZeroBreak L7] THREAT BLOCKED: Administrative database schema access denied on '${schemaNameClean || tableNameClean}'.`,
           'FORBIDDEN_TABLE',
-          seenTypes
+          seenTypes,
+          true
         );
       }
 
@@ -278,7 +287,8 @@ export async function validateQuery(
         throw new AstFirewallError(
           `[ZeroBreak L7] THREAT BLOCKED: System table access attempt on '${tableNameClean}'.`,
           'FORBIDDEN_TABLE',
-          seenTypes
+          seenTypes,
+          true
         );
       }
 
@@ -286,7 +296,8 @@ export async function validateQuery(
         throw new AstFirewallError(
           `[ZeroBreak L7] THREAT BLOCKED: Non-public schema '${schemaNameClean}' is prohibited.`,
           'FORBIDDEN_TABLE',
-          seenTypes
+          seenTypes,
+          true
         );
       }
 

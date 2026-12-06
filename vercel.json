@@ -4,6 +4,12 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/audit",
+      "destination": "/index.html"
+    }
+  ],
   "redirects": [
     {
       "source": "/admin",

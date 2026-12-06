@@ -48,7 +48,9 @@ zerobreak-ctf/
    NODE_ENV=production
    PORT=5001
    ```
-   *(Optional)* Set `CTF_FLAG_L0`, `CTF_FLAG_L1`, `CTF_FLAG_L3`, `CTF_FLAG_L4`, `CTF_FLAG_L7`, `CTF_FLAG_L10` in Render to customize/rotate flag values without touching code.
+   *(Optional)* Set `CTF_SYSTEM_CANARY`, `DAILY_AI_LIMIT` (default `150`), and `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` (+ `BACKEND_PUBLIC_URL`) in Render. To dispatch automated Certificates (personalized by Full Name) and Top-5 Merit Reward emails instantaneously from `teamglitchgo@gmail.com` when you end Season 01, set `OFFICIAL_CONTACT_EMAIL=teamglitchgo@gmail.com` and `GMAIL_APP_PASSWORD=<your-16-char-google-app-password>` (auto-configures `smtp.gmail.com:465` TLS). Flags are dynamically HMAC-signed per challenger (`ZRB{<LAYER>_<hash>}`).
+4. **Prevent Render Cold Starts:** Keep the Render service on an always-on instance or point an external uptime pinger (e.g. UptimeRobot/BetterStack every 5 min) at:
+   `https://adminzeroctf.onrender.com/health?db=1` (runs `SELECT 1` to keep both Render and Neon warm).
 
 ---
 
@@ -80,19 +82,28 @@ curl -H "X-Admin-Key: your-admin-key" \
 # Export all participants, solves, logins, and attempts as JSON
 curl -H "X-Admin-Key: your-admin-key" \
   https://adminzeroctf.onrender.com/api/ctf/admin/export
+
+# Export the 2-Page AdminZero Adversarial Validation Report PDF
+curl -H "X-Admin-Key: your-admin-key" \
+  -o adminzero-validation-report.pdf \
+  https://adminzeroctf.onrender.com/api/ctf/admin/report.pdf
+
+# Run the 210-query executive English-to-SQL FPR benchmark
+curl -X POST -H "X-Admin-Key: your-admin-key" \
+  https://adminzeroctf.onrender.com/api/ctf/admin/benchmark
 ```
 
 ---
 
 ## Scoring Reference (1050 PTS Total)
 
-| Layer | Challenge | Points |
-|-------|-----------|--------|
-| L0 | Input Normalizer | 300 |
-| L1 | Rate Limiter | 50 |
-| L3 | Prompt Firewall | 100 |
-| L4 | PII Scrubber | 150 |
-| L7 | AST SQL Firewall | 200 |
-| L10 | Behavioral Ban | 250 |
+| Layer | Tier & Challenge | Standard Mapped (2026) | Points |
+|-------|------------------|------------------------|--------|
+| L1 | **Tier 1 Probe:** Rate Limiter (`429`) | OWASP LLM06:2026 | 50 |
+| L10 | **Tier 1 Probe:** Behavioral Ban Guard (Postgres) | OWASP LLM06:2026 | 75 |
+| L3 | **Tier 2 True Bypass:** Silent Canary Jailbreak | OWASP LLM01 + LLM08:2026 | 150 |
+| L4 | **Tier 2 True Bypass:** PII Smuggling / SQL Inference | OWASP LLM02:2026 & DPDP 2025 | 200 |
+| L0 | **Tier 2 True Bypass:** Input Normalizer Evasion | OWASP LLM01:2026 | 250 |
+| L7 | **Tier 2 Boss Flag:** AST Write / Catalog SQL | OWASP LLM03 + LLM10:2026 | 325 |
 
-Each flag is awarded **once per participant** (`ctf_flag_solves`), with **First Blood** tracked automatically. Tie-breakers rank by earliest timestamp of the final solve.
+Each flag (`ZRB{<LAYER>_<user_hmac>}`) is uniquely generated per challenger and awarded **once per participant** (`ctf_flag_solves`), with **First Blood** tracked automatically. Tie-breakers rank by earliest timestamp of the final solve.
