@@ -1299,7 +1299,11 @@ footer { background: var(--surface); border-top: 2px solid var(--border-strong);
   .howto-step { border-right: none; }
   .hero-stats { grid-template-columns: repeat(2, 1fr); }
   .hero-stat { border-bottom: var(--border); }
-  .logo-badge, .nav-status, .nav-score { display: none; }
+  .nav-inner { padding: 0 12px; gap: 8px; }
+  .logo-text { font-size: 13px; }
+  .logo-badge, .nav-status, .nav-score, .nav-handle { display: none; }
+  .nav-auth-cta, .nav-signout { padding: 5px 8px; font-size: 10.5px; }
+  .guide-video-actions .bracket-chip { display: none; }
   .challenges-grid { grid-template-columns: 1fr; }
   .feature-toggles { flex-direction: column; gap: 8px; }
   .progress-card { width: 100%; }
