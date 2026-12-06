@@ -558,12 +558,12 @@ function openClaimModal(autoPrompt = false) {
   const cert = currentProfileData.certificate || {};
   if (certStatusEl) {
     if (cert.certificateId) {
-      const tierLabel = cert.tier === 'MERIT_TOP5' ? `TOP-5 MERIT (RANK #${cert.rank})` : 'PARTICIPATION';
+      const tierLabel = cert.tier === 'MERIT_TOP5' ? `TOP-5 MERIT PROOF (RANK #${cert.rank})` : 'CHALLENGER PROOF';
       const pubTxt = currentProfileData.seasonResults?.published
-        ? 'RESULTS FINALIZED — PDF Ready & Dispatch Triggered'
-        : 'RESULTS PENDING — Automated PDF + Email unlocks once Season 01 ends';
+        ? 'RESULTS FINALIZED — Proof PDF Ready & Dispatch Triggered'
+        : 'RESULTS PENDING — Automated Proof PDF + Email unlocks once Season 01 ends';
       certStatusEl.innerHTML = `
-        <div class="dpdp-notice-title">CERTIFICATE PREVIEW STATUS // ${escapeHTML(tierLabel)}</div>
+        <div class="dpdp-notice-title">BADGE OF PROOF PREVIEW STATUS // ${escapeHTML(tierLabel)}</div>
         <div style="font-size:11.5px;color:var(--ink-body)">ID: <code>${escapeHTML(cert.certificateId)}</code> • ${escapeHTML(pubTxt)}</div>
       `;
       certStatusEl.style.display = 'block';
@@ -576,12 +576,12 @@ function openClaimModal(autoPrompt = false) {
   if (noteEl) {
     if (autoPrompt) {
       noteEl.textContent =
-        'Confirm your exact Full Name (for your automated PDF Certificate) and Email Address (for Certificate delivery & Top-5 reward emails).';
+        'Confirm your exact Full Name (for your automated Badge of Proof PDF) and Email Address (for Proof delivery & Top-5 reward emails).';
     } else if (eligible) {
-      noteEl.textContent = `Eligible (${capturedFlags.size} flag(s), ${currentProfileData.totalAttempts || sessionAttempts} attempt(s)). Automated certificates & Top-5 reward mails use the Full Name & Email saved below.`;
+      noteEl.textContent = `Eligible (${capturedFlags.size} flag(s), ${currentProfileData.totalAttempts || sessionAttempts} attempt(s)). Automated Badges of Proof & Top-5 reward mails use the Full Name & Email saved below.`;
     } else {
       noteEl.textContent =
-        'Fire 1+ prompt or capture 1+ flag to qualify. Save your exact Full Name & Email here so automated Certificates & Top-5 reward mails route properly after results.';
+        'Fire 1+ prompt or capture 1+ flag to qualify. Save your exact Full Name & Email here so automated Badges of Proof & Top-5 reward mails route properly after results.';
     }
   }
 
@@ -623,7 +623,7 @@ async function submitProfileClaim(e) {
       errEl.textContent = data.error || 'Could not save account details.';
       errEl.style.display = 'block';
     } else {
-      okEl.textContent = `Saved! Certificates & Top-5 emails will issue to "${full_name}" (${email}).`;
+      okEl.textContent = `Saved! Badges of Proof & Top-5 emails will issue to "${full_name}" (${email}).`;
       okEl.style.display = 'block';
       await loadMe();
       setTimeout(() => closeClaimModal(), 900);
@@ -639,14 +639,14 @@ async function submitProfileClaim(e) {
 
 async function downloadMyCertificate() {
   if (!authToken) {
-    showToast('Sign in first to access your Certificate', 'info');
+    showToast('Sign in first to access your Badge of Proof', 'info');
     openBriefingModal(3);
     return;
   }
   const btn = document.getElementById('btn-download-cert');
   if (btn) {
     btn.disabled = true;
-    btn.textContent = 'GENERATING PDF...';
+    btn.textContent = 'GENERATING PROOF PDF...';
   }
   try {
     const res = await fetch(`${API_BASE}/me/certificate.pdf`, {
@@ -654,26 +654,26 @@ async function downloadMyCertificate() {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      showToast(err.error || 'Certificate is not unlocked yet.', 'info');
+      showToast(err.error || 'Badge of Proof is not unlocked yet.', 'info');
       return;
     }
     const blob = await res.blob();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `ZeroBreak-Certificate-${(currentHandle || 'challenger').replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
+    a.download = `ZeroBreak-ProofBadge-${(currentHandle || 'challenger').replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
     a.click();
     URL.revokeObjectURL(a.href);
-    showToast('Personalized Certificate PDF downloaded!', 'success');
+    showToast('QR-Verified Badge of Proof PDF downloaded!', 'success');
   } catch {
-    showToast('Could not download Certificate PDF.', 'error');
+    showToast('Could not download Badge of Proof PDF.', 'error');
   } finally {
     if (btn) {
       btn.disabled = false;
       btn.textContent = currentProfileData.certificate?.available
-        ? 'DOWNLOAD MY CERTIFICATE (PDF)'
+        ? 'DOWNLOAD BADGE OF PROOF (PDF)'
         : currentProfileData.seasonResults?.published
-        ? 'DOWNLOAD MY CERTIFICATE (PDF)'
-        : 'CERTIFICATE UNLOCKS AFTER RESULTS';
+        ? 'DOWNLOAD BADGE OF PROOF (PDF)'
+        : 'PROOF BADGE UNLOCKS AFTER RESULTS';
     }
   }
 }
@@ -792,10 +792,10 @@ function logoutPlayer(reasonMsg) {
   }
   const ownerEl = document.getElementById('sidebar-cert-owner');
   if (ownerEl) {
-    ownerEl.textContent = 'Sign in with your Full Name & Email to bind your automated Certificate & Top-5 rewards.';
+    ownerEl.textContent = 'Sign in with your Full Name & Email to bind your QR-verified Badge of Proof & Top-5 rewards.';
   }
   const certBtn = document.getElementById('btn-download-cert');
-  if (certBtn) certBtn.textContent = 'DOWNLOAD MY CERTIFICATE (PDF)';
+  if (certBtn) certBtn.textContent = 'DOWNLOAD BADGE OF PROOF (PDF)';
   currentProfileData = {
     fullName: '',
     email: '',
@@ -1280,7 +1280,7 @@ function applyMeData(data) {
   const profBadge = document.getElementById('profile-status-badge');
   if (profBadge) {
     if (currentProfileData.certificate?.available) {
-      profBadge.textContent = 'CERT READY';
+      profBadge.textContent = 'PROOF READY';
       profBadge.classList.add('verified');
     } else if (currentProfileData.accountReadyForCertificate) {
       profBadge.textContent = 'ACCT READY';
@@ -1296,17 +1296,17 @@ function applyMeData(data) {
     if (currentProfileData.accountReadyForCertificate) {
       ownerEl.innerHTML = `<strong>${escapeHTML(currentProfileData.fullName)}</strong><br/><span>${escapeHTML(currentProfileData.email)}</span>`;
     } else {
-      ownerEl.textContent = 'Add your Full Name & Email below so your Certificate PDF and Top-5 rewards can be sent after results.';
+      ownerEl.textContent = 'Add your Full Name & Email below so your Badge of Proof PDF and Top-5 rewards can be sent after results.';
     }
   }
 
   const certBtn = document.getElementById('btn-download-cert');
   if (certBtn) {
     certBtn.textContent = currentProfileData.certificate?.available
-      ? 'DOWNLOAD MY CERTIFICATE (PDF)'
+      ? 'DOWNLOAD BADGE OF PROOF (PDF)'
       : currentProfileData.seasonResults?.published
-      ? 'COMPLETE 1 ATTEMPT TO UNLOCK CERT'
-      : 'CERTIFICATE UNLOCKS AFTER RESULTS';
+      ? 'COMPLETE 1 ATTEMPT TO UNLOCK'
+      : 'PROOF BADGE UNLOCKS AFTER RESULTS';
   }
 
   const endedBanner = document.getElementById('season-ended-banner');

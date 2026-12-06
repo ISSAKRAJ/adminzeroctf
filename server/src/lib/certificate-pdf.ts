@@ -169,15 +169,15 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
   const nameSize = recipientName.length > 30 ? 24 : recipientName.length > 20 ? 29 : 34;
   const shortDate = formatShortDate(data.issuedAt);
 
-  const eyebrow = 'GLITCHGO.TECH  //  GOVT. OF INDIA REGISTERED MSME (UDYAM-AP-17-0080333)';
-  const mainTitle = isMerit ? 'CERTIFICATE OF MERIT' : 'CERTIFICATE OF PARTICIPATION';
+  const eyebrow = 'GLITCHGO.TECH  //  PROOF-OF-SKILL LEDGER (MSME: UDYAM-AP-17-0080333)';
+  const mainTitle = 'BADGE OF PROOF';
   const tierBadgeText = isMerit
-    ? `TOP 5 WINNER  |  RANK #${data.rank || 1}  |  GLITCHGO HALL OF FAME & WAJO AI CREDITS`
+    ? `TOP 5 MERIT WINNER  |  RANK #${data.rank || 1}  |  GLITCHGO HALL OF FAME & WAJO AI CREDITS`
     : 'VERIFIED AI SECURITY CHALLENGER  |  ZEROBREAK CTF SEASON 01';
 
   const bodyText = isMerit
-    ? `has achieved Rank #${data.rank || 1} in the ZeroBreak CTF Season 01 AI Security Challenge hosted by GlitchGo (AdminZero Cloud AI Privacy Gateway), scoring ${data.totalPoints} / 1050 PTS across deterministic OWASP LLM Top 10 (2026) and India DPDP Rules (2025) defenses with ${data.flagsCaptured}/6 gates breached and ${data.firstBloods} First Bloods.`
-    : `has successfully competed in the ZeroBreak CTF Season 01 AI Security Challenge hosted by GlitchGo (AdminZero Cloud AI Privacy Gateway), executing live adversarial red-team testing against deterministic OWASP LLM Top 10 (2026) and India DPDP Rules (2025) defenses (${data.totalPoints} / 1050 PTS, ${data.flagsCaptured}/6 gates breached).`;
+    ? `has earned Verified Rank #${data.rank || 1} in the ZeroBreak CTF Season 01 AI Security Challenge hosted by GlitchGo (AdminZero Cloud AI Privacy Gateway), proving exploit capability across ${data.flagsCaptured}/6 security gates (${data.totalPoints} / 1050 PTS, ${data.firstBloods} First Bloods) against deterministic OWASP LLM Top 10 (2026) and India DPDP Rules (2025) defenses.`
+    : `has recorded verified adversarial red-team runs in the ZeroBreak CTF Season 01 AI Security Challenge hosted by GlitchGo (AdminZero Cloud AI Privacy Gateway), benchmarking ${data.flagsCaptured}/6 security gates (${data.totalPoints} / 1050 PTS) against deterministic OWASP LLM Top 10 (2026) and India DPDP Rules (2025) guardrails.`;
 
   const bodyLines = wrapLines(bodyText, 94);
 
@@ -254,7 +254,7 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
     ...gradientBar(44, 441, 704, 1.5, 40),
 
     // 6. Recipient & Narrative Block
-    textAt('THIS CREDENTIAL CERTIFIES THAT', 44, 417, 'F4', 8.8, textMuted, 1.4),
+    textAt('VERIFIED PROOF-OF-SKILL ISSUED TO', 44, 417, 'F4', 8.8, textMuted, 1.4),
     textAt(recipientName, 44, 375, 'F2', nameSize, textWhite, 0.3),
 
     // 3 Ascending Signal Bars (echoing the GG logo motif) + Handle Line
@@ -326,21 +326,21 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
     `0.9 w ${zincBorder} RG`,
     '44 44 704 134 re S',
 
-    // Concentric Institutional MSME Seal Emblem (Replaces Individual Autograph with Institutional Authority)
+    // Concentric GlitchGo Cryptographic Proof Emblem (Non-Govt Stamp)
     `${bgObsidian} rg`,
     `${circlePath(94, 111, 28)} f`,
     `1.6 w ${brandBlue} RG`,
     `${circlePath(94, 111, 28)} S`,
     `0.9 w ${brandOrange} RG`,
     `${circlePath(94, 111, 22)} S`,
-    textAt('MSME', 79.5, 114, 'F4', 10.5, textWhite, 0.5),
-    textAt('VERIFIED', 72.5, 102, 'F4', 7.4, orangeText, 0.4),
+    textAt('GG CTF', 77.0, 114, 'F4', 8.8, textWhite, 0.4),
+    textAt('PROOF', 79.0, 102, 'F4', 8.0, orangeText, 0.4),
 
-    // Institutional Issuer Details
-    textAt('OFFICIAL CREDENTIAL AUTHORITY  |  CRYPTOGRAPHICALLY VERIFIED', 136, 150, 'F4', 8.0, skyBlue, 0.4),
+    // Institutional Issuer Details (plain MSME registration text matching glitchgo.tech footer)
+    textAt('ISSUING LAB  |  CRYPTOGRAPHICALLY VERIFIED EXECUTION PROOF', 136, 150, 'F4', 8.0, skyBlue, 0.4),
     textAt('GlitchGo Security Research Division', 136, 130, 'F2', 13.5, textWhite),
-    textAt('Govt. of India MSME Registration: UDYAM-AP-17-0080333', 136, 111, 'F2', 9.6, textLight),
-    textAt('Digitally Authorized Credential  |  Office of Founder & Program Lead', 136, 93, 'F3', 9.2, textMuted),
+    textAt('Registered MSME (Govt. of India): UDYAM-AP-17-0080333', 136, 111, 'F2', 9.6, textLight),
+    textAt('Tamper-Proof Telemetry Ledger  |  ZeroBreak Season 01 Archive', 136, 93, 'F3', 9.2, textMuted),
     textAt('https://www.glitchgo.tech/   |   teamglitchgo@gmail.com', 136, 59, 'F4', 8.6, orangeText),
 
     // Vertical divider before QR verification module
@@ -350,7 +350,7 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
     // QR Explanatory Block
     textAt('SCAN QR TO VERIFY', 488, 148, 'F4', 8.8, orangeText, 0.4),
     textAt('Live Ledger Proof', 488, 128, 'F2', 12, textWhite),
-    textAt('Credential ID:', 488, 110, 'F1', 8.5, textMuted),
+    textAt('Proof Badge ID:', 488, 110, 'F1', 8.5, textMuted),
     textAt(data.certificateId, 488, 95, 'F4', 8.8, skyBlue),
     textAt('Point camera to inspect', 488, 72, 'F1', 8, textDim),
     textAt('authentic live issuance.', 488, 60, 'F1', 8, textDim),

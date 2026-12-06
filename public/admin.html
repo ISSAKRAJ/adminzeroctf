@@ -308,7 +308,7 @@
           <div class="tab" data-tab="logins" onclick="switchTab('logins')">🔑 Sign-Ins</div>
           <div class="tab" data-tab="pii" onclick="switchTab('pii')">🔒 PII &amp; Threats</div>
           <div class="tab" data-tab="patches" onclick="switchTab('patches')">🛡️ Benchmark &amp; Patches</div>
-          <div class="tab" data-tab="rewards" onclick="switchTab('rewards')" style="color:var(--yellow)">🏆 Results &amp; Certificates</div>
+          <div class="tab" data-tab="rewards" onclick="switchTab('rewards')" style="color:var(--yellow)">🏆 Results &amp; Proof Badges</div>
         </div>
 
         <div id="tab-overview" class="tab-content active">
@@ -537,14 +537,14 @@
               </div>
 
               <div class="panel" style="padding:16px">
-                <div class="section-title">Send Sample Certificate Email (QA Preview)</div>
+                <div class="section-title">Send Sample Badge of Proof Email (QA Preview)</div>
                 <form onsubmit="sendTestRewardEmail(event)" style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
                   <input type="email" id="reward-test-email" class="ctrl-input" value="teamglitchgo@gmail.com" placeholder="Your admin email (teamglitchgo@gmail.com)" required />
                   <select id="reward-test-tier" class="ctrl-select">
-                    <option value="MERIT_TOP5">Top-5 Winner (Certificate of Merit + Reward Mail)</option>
-                    <option value="PARTICIPATION">Participation Certificate Mail</option>
+                    <option value="MERIT_TOP5">Top-5 Winner (Merit Badge of Proof + Reward Mail)</option>
+                    <option value="PARTICIPATION">Verified Challenger Badge of Proof Mail</option>
                   </select>
-                  <button type="submit" class="ctrl-btn" id="reward-test-btn">Send Sample PDF Email Now</button>
+                  <button type="submit" class="ctrl-btn" id="reward-test-btn">Send Sample Proof PDF Email Now</button>
                 </form>
                 <div id="reward-test-status" style="margin-top:10px;font-family:var(--mono);font-size:11px;color:var(--green)"></div>
               </div>
@@ -1822,7 +1822,7 @@ async function previewPlayerCertPdf(handle) {
     window.open(url, '_blank', 'noopener');
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (e) {
-    alert('Certificate preview failed: ' + e.message);
+    alert('Proof badge preview failed: ' + e.message);
   }
 }
 
@@ -1834,7 +1834,7 @@ async function sendTestRewardEmail(e) {
   const to_email = document.getElementById('reward-test-email').value.trim();
   const tier = document.getElementById('reward-test-tier').value;
   if (btn) btn.disabled = true;
-  if (st) st.textContent = 'Sending sample email with Certificate PDF...';
+  if (st) st.textContent = 'Sending sample email with Badge of Proof PDF...';
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/results/test-email`, {
       method: 'POST',
@@ -1843,7 +1843,7 @@ async function sendTestRewardEmail(e) {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-    if (st) st.textContent = `Sent sample PDF email via ${data.provider} to ${data.to} (${data.certificateId})`;
+    if (st) st.textContent = `Sent sample Proof PDF email via ${data.provider} to ${data.to} (${data.certificateId})`;
   } catch (err) {
     if (st) st.textContent = 'Error: ' + err.message;
   } finally {
@@ -1857,8 +1857,8 @@ async function runPublishResults(scope, dryRun) {
   if (!dryRun) {
     const ok = confirm(
       scope === 'top5_only'
-        ? 'Finalize Season 01 results AND send automated Merit Certificates + Reward Emails to the Top 5 rankers?'
-        : 'Finalize Season 01 results AND send automated Reward Emails / Certificates to Top 5 Merit + all active Participation challengers?'
+        ? 'Finalize Season 01 results AND send automated Merit Badges of Proof + Reward Emails to the Top 5 rankers?'
+        : 'Finalize Season 01 results AND send automated Reward Emails / Badges of Proof to Top 5 Merit + all active challengers?'
     );
     if (!ok) return;
   }

@@ -1807,13 +1807,13 @@ ctfRouter.get('/me/certificate.pdf', requirePlayerAuth, async (req: AuthedReques
     const entry = standings.find((s) => s.id === player.id);
     if (!entry || !entry.eligible) {
       return res.status(403).json({
-        error: 'Fire at least 1 prompt or capture 1 flag in Season 01 to earn a Certificate.',
+        error: 'Fire at least 1 prompt or capture 1 flag in Season 01 to unlock a Badge of Proof.',
         code: 'NOT_ELIGIBLE',
       });
     }
     if (entry.fullName.length < 2) {
       return res.status(400).json({
-        error: 'Save your Full Name in Account & Certificate Details before downloading your Certificate.',
+        error: 'Save your Full Name in Account & Proof Details before downloading your Badge of Proof.',
         code: 'MISSING_NAME',
       });
     }
@@ -1835,13 +1835,13 @@ ctfRouter.get('/me/certificate.pdf', requirePlayerAuth, async (req: AuthedReques
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="ZeroBreak-Certificate-${entry.handle.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf"`
+      `attachment; filename="ZeroBreak-ProofBadge-${entry.handle.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf"`
     );
     res.setHeader('Cache-Control', 'no-store');
     return res.send(pdfBuf);
   } catch (err: any) {
-    console.error('[ZeroBreak Certificate] Download error:', err.message);
-    return res.status(500).json({ error: 'Failed to generate certificate PDF.' });
+    console.error('[ZeroBreak ProofBadge] Download error:', err.message);
+    return res.status(500).json({ error: 'Failed to generate proof badge PDF.' });
   }
 });
 
@@ -1881,7 +1881,7 @@ function renderCertificateVerifyHtml(payload: {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${payload.valid ? `Verified Credential ${escapeVerifyHtml(payload.certificateId)}` : 'Certificate Verification'} — GlitchGo</title>
+  <title>${payload.valid ? `Verified Badge of Proof ${escapeVerifyHtml(payload.certificateId)}` : 'Badge of Proof Verification'} — GlitchGo</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
@@ -1911,11 +1911,11 @@ function renderCertificateVerifyHtml(payload: {
       <div class="eyebrow">GLITCHGO SECURITY RESEARCH • MSME UDYAM-AP-17-0080333</div>
       ${
         payload.valid
-          ? `<div class="badge badge-ok">CRYPTOGRAPHICALLY VERIFIED CREDENTIAL</div>
+          ? `<div class="badge badge-ok">CRYPTOGRAPHICALLY VERIFIED BADGE OF PROOF</div>
              <h1>${escapeVerifyHtml(payload.fullName || payload.handle)}</h1>
-             <div class="sub">@${escapeVerifyHtml(payload.handle)} • ${isMerit ? `Top 5 Winner (Rank #${escapeVerifyHtml(payload.rank || 1)})` : 'Verified AI Security Challenger'}</div>
+             <div class="sub">@${escapeVerifyHtml(payload.handle)} • ${isMerit ? `Top 5 Merit Winner (Rank #${escapeVerifyHtml(payload.rank || 1)})` : 'Verified AI Security Challenger'}</div>
              <div class="grid">
-               <div class="stat"><div class="stat-label">Credential ID</div><div class="stat-val" style="font-family:monospace;color:#93c5fd">${escapeVerifyHtml(payload.certificateId)}</div></div>
+               <div class="stat"><div class="stat-label">Proof Badge ID</div><div class="stat-val" style="font-family:monospace;color:#93c5fd">${escapeVerifyHtml(payload.certificateId)}</div></div>
                <div class="stat"><div class="stat-label">Validated Score</div><div class="stat-val">${escapeVerifyHtml(payload.totalPoints)} / 1050 PTS</div></div>
                <div class="stat"><div class="stat-label">Security Gates</div><div class="stat-val">${escapeVerifyHtml(payload.flagsCaptured)} / 6 Breached</div></div>
                <div class="stat"><div class="stat-label">Issued Timestamp</div><div class="stat-val" style="font-size:12px">${escapeVerifyHtml(issuedDate)}</div></div>
@@ -1924,9 +1924,9 @@ function renderCertificateVerifyHtml(payload: {
                <span>Issued by <strong style="color:#fff">GlitchGo</strong> (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener">glitchgo.tech</a>)</span>
                <a href="?format=json">View Raw JSON Proof</a>
              </div>`
-          : `<div class="badge badge-err">VERIFICATION PENDING OR NOT FOUND</div>
-             <h1>Credential Could Not Be Verified</h1>
-             <p style="color:#d4d4d8;line-height:1.6;margin:14px 0 18px">${escapeVerifyHtml(payload.error || 'Certificate not found.')}</p>
+          : `<div class="badge badge-err">PROOF BADGE PENDING OR NOT FOUND</div>
+             <h1>Badge of Proof Could Not Be Verified</h1>
+             <p style="color:#d4d4d8;line-height:1.6;margin:14px 0 18px">${escapeVerifyHtml(payload.error || 'Proof Badge not found.')}</p>
              <p style="font-size:12px;color:#a1a1aa;margin-bottom:18px">If you scanned a pre-season preview/sample PDF, live ledger verification activates once Season 01 concludes and results are officially published.</p>
              <div class="footer">
                <span>Official Issuer: <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener">glitchgo.tech</a></span>
@@ -3251,12 +3251,12 @@ ctfRouter.get('/admin/certificate/:handle.pdf', requireAdminAuth, async (req: Re
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `inline; filename="ZeroBreak-Certificate-${entry.handle.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf"`
+      `inline; filename="ZeroBreak-ProofBadge-${entry.handle.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf"`
     );
     return res.send(pdfBuf);
   } catch (err: any) {
-    console.error('[ZeroBreak Admin] Certificate preview error:', err.message);
-    return res.status(500).json({ error: 'Failed to build certificate preview.' });
+    console.error('[ZeroBreak Admin] Proof badge preview error:', err.message);
+    return res.status(500).json({ error: 'Failed to build proof badge preview.' });
   }
 });
 
@@ -3407,7 +3407,7 @@ ctfRouter.post('/admin/results/test-email', requireAdminAuth, async (req: Reques
       text: msg.text,
       html: msg.html,
       attachment: {
-        filename: `ZeroBreak-Certificate-${sampleHandle}.pdf`,
+        filename: `ZeroBreak-ProofBadge-${sampleHandle}.pdf`,
         content: pdfBuf,
         contentType: 'application/pdf',
       },
@@ -3484,8 +3484,8 @@ ctfRouter.post('/admin/results/publish', requireAdminAuth, async (req: Request, 
       const missingDetails = c.fullName.length < 2 || !validEmail.ok;
       const rewardNote =
         c.tier === 'MERIT_TOP5'
-          ? `Rank #${c.rank}: Merit Certificate + ${wajoNote} + GlitchGo.tech Hall of Fame`
-          : 'Participation Certificate';
+          ? `Rank #${c.rank}: Merit Badge of Proof + ${wajoNote} + GlitchGo.tech Hall of Fame`
+          : 'Verified Badge of Proof';
 
       let emailStatus = 'PENDING';
       let errorMessage: string | null = null;
@@ -3543,7 +3543,7 @@ ctfRouter.post('/admin/results/publish', requireAdminAuth, async (req: Request, 
             text: mail.text,
             html: mail.html,
             attachment: {
-              filename: `ZeroBreak-Certificate-${c.handle.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`,
+              filename: `ZeroBreak-ProofBadge-${c.handle.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`,
               content: pdfBuf,
               contentType: 'application/pdf',
             },

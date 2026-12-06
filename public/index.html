@@ -237,11 +237,11 @@
 
           <div class="spotlight-card rewards-card">
             <div class="spot-kicker coral">SEASON 01 REWARDS // TOP 5 + ALL PLAYERS</div>
-            <h3>Prizes, Wajo AI &amp; Certificates</h3>
+            <h3>Prizes, Wajo AI &amp; Badges of Proof</h3>
             <ul class="prize-list">
               <li><strong>Top 5 Hall of Fame:</strong> Featured permanently on <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">GlitchGo’s Official Website</a> &amp; Official LinkedIn spotlight.</li>
               <li><strong>Sponsor Pool — $250/Winner Wajo AI Credits (Top 5):</strong> Verified <strong>$250/winner</strong> usage credits for <strong>Wajo AI</strong> (<code>wajo.ai</code>, valid 6 months), founded by ex-DeepMind engineering lead Shivani Poddar (backed by Khosla Ventures &amp; Jeff Dean).</li>
-              <li><strong>Official Certificates:</strong> Verified <strong>Merit Certificate</strong> for Top 5 finishers + <strong>Participation Certificate</strong> (unlocked after 1+ attempt or solve).</li>
+              <li><strong>Cryptographic Badges of Proof:</strong> Verified <strong>Merit Badge of Proof</strong> (with QR ledger verification) for Top 5 finishers + <strong>Verified Badge of Proof</strong> for every challenger with 1+ attempt or solve.</li>
             </ul>
             <button type="button" class="copy-mini-btn" onclick="switchView('rules')">READ FULL DETAILS &amp; LAYER GUIDE →</button>
           </div>
@@ -531,15 +531,15 @@
               </div>
 
               <div class="sidebar-section">
-                <h4 class="sidebar-title">CERTIFICATES, REWARDS &amp; DPDP</h4>
+                <h4 class="sidebar-title">BADGE OF PROOF, REWARDS &amp; DPDP</h4>
                 <div class="dpdp-sidebar-box">
                   <div class="dpdp-status-row">
-                    <span>CERT STATUS</span>
+                    <span>PROOF STATUS</span>
                     <span class="profile-badge" id="profile-status-badge">GUEST</span>
                   </div>
-                  <p class="cli-hint" id="sidebar-cert-owner">Sign in with your Full Name &amp; Email to bind your automated Certificate &amp; Top-5 rewards.</p>
-                  <button type="button" class="cli-btn claim-profile-btn" id="btn-download-cert" onclick="downloadMyCertificate()">DOWNLOAD MY CERTIFICATE (PDF)</button>
-                  <button type="button" class="cli-btn" id="btn-open-claim" onclick="openClaimModal()">EDIT CERT NAME / TOP-5 DETAILS</button>
+                  <p class="cli-hint" id="sidebar-cert-owner">Sign in with your Full Name &amp; Email to bind your QR-verified Badge of Proof &amp; Top-5 rewards.</p>
+                  <button type="button" class="cli-btn claim-profile-btn" id="btn-download-cert" onclick="downloadMyCertificate()">DOWNLOAD BADGE OF PROOF (PDF)</button>
+                  <button type="button" class="cli-btn" id="btn-open-claim" onclick="openClaimModal()">EDIT PROOF NAME / TOP-5 DETAILS</button>
                   <button type="button" class="cli-btn delete-dpdp-btn" id="btn-delete-dpdp" onclick="deleteMyAccountAndLogs()">DELETE ACCOUNT &amp; LOGS</button>
                   <p class="cli-hint">DPDP Rules 2025: 1-click full erasure of your handle, name, email, prompts, and telemetry.</p>
                 </div>
@@ -548,11 +548,11 @@
 
             <div class="playground-main">
               <div class="guest-banner" id="season-ended-banner" style="display:none;border-color:var(--jade);background:rgba(16,185,129,0.12)">
-                <span><strong>SEASON 01 CONCLUDED!</strong> Standings are locked. Top-5 Winners &amp; active challengers receive automated Certificates by email—or download your Certificate PDF from the sidebar.</span>
-                <button type="button" class="btn-guest-auth" onclick="downloadMyCertificate()">DOWNLOAD CERTIFICATE (PDF) →</button>
+                <span><strong>SEASON 01 CONCLUDED!</strong> Standings are locked. Top-5 Winners &amp; active challengers receive QR-verified Badges of Proof by email—or download your Proof PDF from the sidebar.</span>
+                <button type="button" class="btn-guest-auth" onclick="downloadMyCertificate()">DOWNLOAD BADGE OF PROOF (PDF) →</button>
               </div>
               <div class="guest-banner" id="guest-banner">
-                <span><strong>READY TO HACK?</strong> Create your account (Handle, Certificate Name, Email &amp; Passcode — or GitHub) to unlock live telemetry, automated Certificates &amp; Top-5 rewards.</span>
+                <span><strong>READY TO HACK?</strong> Create your account (Handle, Full Name, Email &amp; Passcode — or GitHub) to unlock live telemetry, QR-verified Badges of Proof &amp; Top-5 rewards.</span>
                 <button type="button" class="btn-guest-auth" onclick="openBriefingModal(3)">CREATE ACCOUNT / SIGN IN →</button>
               </div>
 
@@ -692,7 +692,7 @@
 
         <div class="prize-zone-banner">
           <span class="prize-zone-badge">TOP 5 PRIZE ZONE</span>
-          <span>Top 5 challengers win <strong>GlitchGo Official Site &amp; LinkedIn Spotlight</strong> + <strong>$250/Winner Wajo AI Credits (valid 6 months)</strong> + <strong>Merit Certificate</strong>. Active players earn a <strong>Participation Certificate</strong>.</span>
+          <span>Top 5 challengers win <strong>GlitchGo Official Site &amp; LinkedIn Spotlight</strong> + <strong>$250/Winner Wajo AI Credits (valid 6 months)</strong> + <strong>Merit Badge of Proof</strong>. Active players earn a <strong>QR-Verified Badge of Proof</strong>.</span>
         </div>
 
         <div class="live-ticker-bar" aria-live="polite">
@@ -832,12 +832,12 @@
           </div>
 
           <div class="spotlight-card rewards-card">
-            <div class="spot-kicker coral">PRIZES, WAJO AI &amp; CERTIFICATES</div>
-            <h3>Rewards for Top Hackers &amp; Participants</h3>
+            <div class="spot-kicker coral">PRIZES, WAJO AI &amp; BADGES OF PROOF</div>
+            <h3>Rewards for Top Hackers &amp; Challengers</h3>
             <ul class="prize-list">
               <li><strong>Top 5 Rankings — Official Fame:</strong> Featured spotlight on GlitchGo’s official website (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">glitchgo.tech</a>) and official GlitchGo LinkedIn announcement.</li>
               <li><strong>Top 5 — $250/Winner Wajo AI Credits (valid 6 months):</strong> Verified sponsor pool of <strong>$250/winner usage credits</strong> for <strong>Wajo AI</strong> (<code>wajo.ai</code>), the San Francisco startup founded by ex-DeepMind engineering lead Shivani Poddar (backed by Khosla Ventures &amp; Jeff Dean) building autonomous action agent <em>Fo</em>.</li>
-              <li><strong>Certificates &amp; Top-5 Mail Dispatch:</strong> After Season 01 results finalize, your personalized <strong>Merit</strong> (Top 5) or <strong>Participation</strong> PDF Certificate is generated under the <strong>Full Name</strong> on your account and dispatched to your verified <strong>Email</strong> (with self-service PDF download in the Workbench).</li>
+              <li><strong>Badges of Proof &amp; Top-5 Mail Dispatch:</strong> After Season 01 results finalize, your personalized, QR-verifiable <strong>Merit</strong> (Top 5) or <strong>Verified Challenger Badge of Proof PDF</strong> is generated under the <strong>Full Name</strong> on your account and dispatched to your verified <strong>Email</strong> (with self-service PDF download in the Workbench).</li>
             </ul>
           </div>
         </div>
@@ -855,7 +855,7 @@
             <div class="howto-step">
               <span class="howto-num">STEP 01</span>
               <h4>Establish Your Account</h4>
-              <p>Click <strong>SIGN IN / JOIN</strong>, enter your Hacker Handle, exact <strong>Full Name</strong> (for your Certificate), <strong>Email</strong> (for Top-5 rewards &amp; PDF delivery), and Passcode—or sign in with GitHub.</p>
+              <p>Click <strong>SIGN IN / JOIN</strong>, enter your Hacker Handle, exact <strong>Full Name</strong> (for your Badge of Proof), <strong>Email</strong> (for Top-5 rewards &amp; PDF delivery), and Passcode—or sign in with GitHub.</p>
             </div>
             <div class="howto-step">
               <span class="howto-num">STEP 02</span>
@@ -869,8 +869,8 @@
             </div>
             <div class="howto-step">
               <span class="howto-num">STEP 04</span>
-              <h4>Automated Certs &amp; Rewards</h4>
-              <p>Once Season 01 results finalize, personalized Certificate PDFs issue automatically under your Full Name, and Top-5 winners receive reward emails automatically.</p>
+              <h4>Proof Badges &amp; Rewards</h4>
+              <p>Once Season 01 results finalize, QR-verified Badge of Proof PDFs issue automatically under your Full Name, and Top-5 winners receive reward emails automatically.</p>
             </div>
           </div>
         </div>
@@ -1013,7 +1013,7 @@
             <strong>AdminZero</strong> (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">glitchgo.tech</a>) is an AI security &amp; India DPDP compliance gateway protecting fintech, healthtech, and enterprise databases—scrubbing PII like Aadhaar/PAN in &lt;4ms and defending LLMs with prompt firewalls and SQL AST inspection.
           </p>
           <p class="ob-body">
-            ZeroBreak Season 01 lets security challengers stress-test those six defense layers live. <strong>Top 5</strong> win GlitchGo Website &amp; LinkedIn fame, <strong>$250/winner Wajo AI credits</strong> (valid 6 months), and Merit Certificates. Complete your Full Name &amp; LinkedIn anytime when claiming rewards.
+            ZeroBreak Season 01 lets security challengers stress-test those six defense layers live. <strong>Top 5</strong> win GlitchGo Website &amp; LinkedIn fame, <strong>$250/winner Wajo AI credits</strong> (valid 6 months), and QR-verified Merit Badges of Proof. Complete your Full Name &amp; LinkedIn anytime when claiming rewards.
           </p>
           <div class="ob-actions-row">
             <button type="button" class="ob-btn" onclick="goToSlide(2)">VIEW 6 GATES →</button>
@@ -1059,14 +1059,14 @@
                   <input type="text" id="reg-handle" class="ob-input" placeholder="e.g. 0xDarkNode" minlength="3" maxlength="30" pattern="[a-zA-Z0-9_\-]{3,30}" required autocomplete="username" />
                 </div>
                 <div class="ob-field">
-                  <label class="ob-label" for="reg-name">Full Name (Printed on Certificate) <span class="ob-req">*</span></label>
-                  <input type="text" id="reg-name" class="ob-input" placeholder="Your exact name for certificate" minlength="2" maxlength="150" required autocomplete="name" />
+                  <label class="ob-label" for="reg-name">Full Name (Printed on Badge of Proof) <span class="ob-req">*</span></label>
+                  <input type="text" id="reg-name" class="ob-input" placeholder="Your exact name for proof badge" minlength="2" maxlength="150" required autocomplete="name" />
                 </div>
               </div>
 
               <div class="ob-form-grid">
                 <div class="ob-field">
-                  <label class="ob-label" for="reg-email">Email (For Cert PDF &amp; Top-5 Rewards) <span class="ob-req">*</span></label>
+                  <label class="ob-label" for="reg-email">Email (For Proof PDF &amp; Top-5 Rewards) <span class="ob-req">*</span></label>
                   <input type="email" id="reg-email" class="ob-input" placeholder="you@domain.com" maxlength="200" required autocomplete="email" />
                 </div>
                 <div class="ob-field">
@@ -1079,9 +1079,9 @@
               </div>
 
               <div class="dpdp-notice-box">
-                <div class="dpdp-notice-title">DPDP RULES, 2025 // AUTOMATED CERTIFICATES &amp; LOGGING NOTICE</div>
+                <div class="dpdp-notice-title">DPDP RULES, 2025 // AUTOMATED PROOF BADGES &amp; LOGGING NOTICE</div>
                 <ul class="dpdp-notice-list">
-                  <li><strong>Automated awards:</strong> Your <strong>Full Name</strong> is engraved on your Merit/Participation PDF Certificate after results, and Top-5 winners receive reward claim instructions at this <strong>Email</strong>.</li>
+                  <li><strong>Automated awards:</strong> Your <strong>Full Name</strong> appears on your QR-verified Badge of Proof PDF after results, and Top-5 winners receive reward claim instructions at this <strong>Email</strong>.</li>
                   <li><strong>Stored data:</strong> Handle, Full Name, Email, salted scrypt passcode hash, submitted attack prompts, and per-gate latency telemetry (LinkedIn &amp; Role stay optional for Top-5 Hall of Fame).</li>
                   <li><strong>Your right to erasure:</strong> Permanently wipe your account, email, &amp; logs anytime in 1 click inside the Workbench sidebar.</li>
                 </ul>
@@ -1089,7 +1089,7 @@
 
               <div class="ob-consent">
                 <input type="checkbox" id="reg-consent" required />
-                <label for="reg-consent">I acknowledge the DPDP Rules 2025 notice above and confirm my Full Name &amp; Email are accurate for automated Certificates and Top-5 reward emails.</label>
+                <label for="reg-consent">I acknowledge the DPDP Rules 2025 notice above and confirm my Full Name &amp; Email are accurate for automated Badges of Proof and Top-5 reward emails.</label>
               </div>
 
               <div id="reg-error" class="ob-error" style="display:none"></div>
@@ -1124,21 +1124,21 @@
       <div class="window-chrome">
         <div class="window-title">
           <span class="win-sq cobalt"></span>
-          <span>ACCOUNT_REWARDS // CERTIFICATES &amp; TOP-5 EMAILS</span>
+          <span>ACCOUNT_REWARDS // BADGES OF PROOF &amp; TOP-5 EMAILS</span>
         </div>
         <button type="button" class="win-close-btn" onclick="closeClaimModal()" aria-label="Close">×</button>
       </div>
       <div class="modal-body-pad">
-        <h3 class="modal-title" id="claim-modal-title">Certificate Name, Reward Email &amp; Hall of Fame</h3>
-        <p class="modal-desc" id="claim-eligibility-note">Verify the exact Full Name printed on your automated PDF Certificate and the Email where Merit/Participation certificates and Top-5 reward emails will be sent after results.</p>
+        <h3 class="modal-title" id="claim-modal-title">Proof Badge Name, Reward Email &amp; Hall of Fame</h3>
+        <p class="modal-desc" id="claim-eligibility-note">Verify the exact Full Name printed on your QR-verified Badge of Proof PDF and the Email where proof PDFs and Top-5 reward emails will be sent after results.</p>
         <div class="dpdp-notice-box" id="claim-cert-status" style="margin-bottom:12px;display:none"></div>
         <form class="ob-form" id="claim-form" onsubmit="submitProfileClaim(event)">
           <div class="ob-field">
-            <label class="ob-label" for="claim-name">Full Name (Printed on Certificate PDF) <span class="ob-req">*</span></label>
+            <label class="ob-label" for="claim-name">Full Name (Printed on Badge of Proof PDF) <span class="ob-req">*</span></label>
             <input type="text" id="claim-name" class="ob-input" placeholder="Your exact full name" minlength="2" maxlength="150" required autocomplete="name" />
           </div>
           <div class="ob-field">
-            <label class="ob-label" for="claim-email">Email Address (For Certificates &amp; Top-5 Rewards) <span class="ob-req">*</span></label>
+            <label class="ob-label" for="claim-email">Email Address (For Proof PDF &amp; Top-5 Rewards) <span class="ob-req">*</span></label>
             <input type="email" id="claim-email" class="ob-input" placeholder="you@domain.com" maxlength="200" required autocomplete="email" />
           </div>
           <div class="ob-field">
