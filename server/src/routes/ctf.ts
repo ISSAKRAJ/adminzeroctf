@@ -2019,7 +2019,7 @@ ctfRouter.delete('/me', requirePlayerAuth, async (req: AuthedRequest, res: Respo
     await client.query(`DELETE FROM ctf_rate_limits WHERE bucket_key IN ($1, $2)`, [`l1:user:${player.id}`, `ai_day:${player.id}`]);
     await client.query(`DELETE FROM ctf_participants WHERE id = $1`, [player.id]);
     await client.query('COMMIT');
-    return res.json({ success: true, message: 'Account, solves, login history, and telemetry erased per DPDP.' });
+    return res.json({ success: true, message: 'Account, solves, login history, and activity logs permanently deleted.' });
   } catch (err: any) {
     try {
       await client.query('ROLLBACK');

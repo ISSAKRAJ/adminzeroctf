@@ -680,11 +680,11 @@ async function downloadMyCertificate() {
 
 async function deleteMyAccountAndLogs() {
   if (!authToken || !currentHandle) {
-    showToast('Sign in first to manage DPDP account data', 'info');
+    showToast('Sign in first to manage your account data', 'info');
     return;
   }
   const confirmed = window.confirm(
-    `Permanently erase @${currentHandle} and all associated prompts, gate logs, and solves from ZeroBreak PostgreSQL (DPDP Rules, 2025)? This cannot be undone.`
+    `Permanently delete @${currentHandle} and all associated prompts, logs, and solves? This cannot be undone.`
   );
   if (!confirmed) return;
 
@@ -703,7 +703,7 @@ async function deleteMyAccountAndLogs() {
     loadLeaderboard();
     loadChallengesMeta();
     loadPublicTicker();
-    showToast('Account & all telemetry permanently erased (DPDP)', 'success');
+    showToast('Account & all activity logs permanently deleted', 'success');
   } catch {
     showToast('Network error contacting backend', 'error');
   }
