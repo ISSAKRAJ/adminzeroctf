@@ -441,7 +441,7 @@ export function buildTop5RewardEmail(params: {
     `Certificate Verification ID: ${params.certificateId}`,
     `Verify anytime: ${params.verifyUrl}`,
     '',
-    `— ISSAK RAJ, Founder, GlitchGo (MSME Startup • UDYAM-AP-17-0080333 • https://www.glitchgo.tech/ • ${contactEmail})`,
+    `— GlitchGo Security Research Division (Govt. of India MSME • UDYAM-AP-17-0080333 • https://www.glitchgo.tech/ • ${contactEmail})`,
   ].join('\n');
 
   const html = `
@@ -467,7 +467,7 @@ export function buildTop5RewardEmail(params: {
         Certificate ID: <code>${escapeHtml(params.certificateId)}</code><br/>
         Verification Link: <a href="${escapeHtml(params.verifyUrl)}" style="color:#38bdf8">${escapeHtml(params.verifyUrl)}</a>
       </p>
-      <p style="font-size:12px;color:#64748b;margin-top:20px">— ISSAK RAJ • Founder, GlitchGo (MSME Startup • UDYAM-AP-17-0080333 • glitchgo.tech • ${escapeHtml(contactEmail)})</p>
+      <p style="font-size:12px;color:#64748b;margin-top:20px">— GlitchGo Security Research Division • Govt. of India MSME (UDYAM-AP-17-0080333 • glitchgo.tech • ${escapeHtml(contactEmail)})</p>
     </div>
   `;
 
@@ -498,7 +498,7 @@ export function buildParticipationCertEmail(params: {
     `Verify anytime: ${params.verifyUrl}`,
     '',
     `Questions? Reach us at ${contactEmail}.`,
-    `— ISSAK RAJ, Founder, GlitchGo (MSME Startup • UDYAM-AP-17-0080333 • https://www.glitchgo.tech/)`,
+    `— GlitchGo Security Research Division (Govt. of India MSME • UDYAM-AP-17-0080333 • https://www.glitchgo.tech/)`,
   ].join('\n');
 
   const html = `
@@ -516,7 +516,7 @@ export function buildParticipationCertEmail(params: {
         Certificate ID: <code>${escapeHtml(params.certificateId)}</code><br/>
         Verification Link: <a href="${escapeHtml(params.verifyUrl)}" style="color:#38bdf8">${escapeHtml(params.verifyUrl)}</a>
       </p>
-      <p style="font-size:12px;color:#64748b;margin-top:20px">— ISSAK RAJ • Founder, GlitchGo (MSME Startup • UDYAM-AP-17-0080333 • glitchgo.tech • ${escapeHtml(contactEmail)})</p>
+      <p style="font-size:12px;color:#64748b;margin-top:20px">— GlitchGo Security Research Division • Govt. of India MSME (UDYAM-AP-17-0080333 • glitchgo.tech • ${escapeHtml(contactEmail)})</p>
     </div>
   `;
 

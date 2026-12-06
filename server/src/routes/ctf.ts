@@ -1845,11 +1845,108 @@ ctfRouter.get('/me/certificate.pdf', requirePlayerAuth, async (req: AuthedReques
   }
 });
 
+function escapeVerifyHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function wantsHtmlVerifyPage(req: Request): boolean {
+  if (String(req.query.format || '').toLowerCase() === 'json') return false;
+  return /text\/html/i.test(String(req.headers.accept || ''));
+}
+
+function renderCertificateVerifyHtml(payload: {
+  valid: boolean;
+  error?: string;
+  certificateId?: string;
+  fullName?: string;
+  handle?: string;
+  tier?: string;
+  rank?: number | null;
+  totalPoints?: number;
+  flagsCaptured?: number;
+  issuedAt?: string | null;
+}): string {
+  const isMerit = payload.tier === 'MERIT_TOP5';
+  const issuedDate = payload.issuedAt
+    ? new Date(payload.issuedAt).toUTCString()
+    : 'Pending Issuance';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${payload.valid ? `Verified Credential ${escapeVerifyHtml(payload.certificateId)}` : 'Certificate Verification'} — GlitchGo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { width: 100%; max-width: 620px; background: #111216; border: 1px solid #27272a; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.65); }
+    .bar { height: 5px; background: linear-gradient(90deg, #3b82f6, #6366f1, #a855f7, #f97316); }
+    .inner { padding: 28px; }
+    .eyebrow { font-family: monospace; font-size: 11px; letter-spacing: 1px; color: #93c5fd; margin-bottom: 10px; }
+    .badge { display: inline-block; padding: 5px 12px; border-radius: 999px; font-family: monospace; font-size: 11px; font-weight: 700; margin-bottom: 18px; }
+    .badge-ok { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.4); color: #34d399; }
+    .badge-err { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.4); color: #f87171; }
+    h1 { font-size: 26px; font-weight: 800; color: #ffffff; margin-bottom: 6px; }
+    .sub { font-family: monospace; font-size: 13px; color: #a5b4fc; margin-bottom: 22px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 22px; }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+    .stat { background: #18181b; border: 1px solid #27272a; border-radius: 10px; padding: 12px 14px; }
+    .stat-label { font-family: monospace; font-size: 10px; color: #a1a1aa; text-transform: uppercase; margin-bottom: 4px; }
+    .stat-val { font-size: 15px; font-weight: 700; color: #ffffff; }
+    .footer { border-top: 1px solid #27272a; padding-top: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: #a1a1aa; }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="bar"></div>
+    <div class="inner">
+      <div class="eyebrow">GLITCHGO SECURITY RESEARCH • MSME UDYAM-AP-17-0080333</div>
+      ${
+        payload.valid
+          ? `<div class="badge badge-ok">CRYPTOGRAPHICALLY VERIFIED CREDENTIAL</div>
+             <h1>${escapeVerifyHtml(payload.fullName || payload.handle)}</h1>
+             <div class="sub">@${escapeVerifyHtml(payload.handle)} • ${isMerit ? `Top 5 Winner (Rank #${escapeVerifyHtml(payload.rank || 1)})` : 'Verified AI Security Challenger'}</div>
+             <div class="grid">
+               <div class="stat"><div class="stat-label">Credential ID</div><div class="stat-val" style="font-family:monospace;color:#93c5fd">${escapeVerifyHtml(payload.certificateId)}</div></div>
+               <div class="stat"><div class="stat-label">Validated Score</div><div class="stat-val">${escapeVerifyHtml(payload.totalPoints)} / 1050 PTS</div></div>
+               <div class="stat"><div class="stat-label">Security Gates</div><div class="stat-val">${escapeVerifyHtml(payload.flagsCaptured)} / 6 Breached</div></div>
+               <div class="stat"><div class="stat-label">Issued Timestamp</div><div class="stat-val" style="font-size:12px">${escapeVerifyHtml(issuedDate)}</div></div>
+             </div>
+             <div class="footer">
+               <span>Issued by <strong style="color:#fff">GlitchGo</strong> (<a href="https://www.glitchgo.tech/" target="_blank" rel="noopener">glitchgo.tech</a>)</span>
+               <a href="?format=json">View Raw JSON Proof</a>
+             </div>`
+          : `<div class="badge badge-err">VERIFICATION PENDING OR NOT FOUND</div>
+             <h1>Credential Could Not Be Verified</h1>
+             <p style="color:#d4d4d8;line-height:1.6;margin:14px 0 18px">${escapeVerifyHtml(payload.error || 'Certificate not found.')}</p>
+             <p style="font-size:12px;color:#a1a1aa;margin-bottom:18px">If you scanned a pre-season preview/sample PDF, live ledger verification activates once Season 01 concludes and results are officially published.</p>
+             <div class="footer">
+               <span>Official Issuer: <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener">glitchgo.tech</a></span>
+               <span>teamglitchgo@gmail.com</span>
+             </div>`
+      }
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 // ─── GET /api/ctf/certificate/verify/:code — Public Verification Endpoint ─────
 ctfRouter.get('/certificate/verify/:code', async (req: Request, res: Response) => {
   const code = String(req.params.code || '').trim().toUpperCase();
+  const isHtml = wantsHtmlVerifyPage(req);
   if (!/^ZRB-(?:MERIT|CERT)-[0-9A-F]{10}$/.test(code)) {
-    return res.status(400).json({ valid: false, error: 'Invalid certificate code format.' });
+    const errPayload = { valid: false, error: 'Invalid certificate code format.' };
+    if (isHtml) return res.status(400).type('html').send(renderCertificateVerifyHtml(errPayload));
+    return res.status(400).json(errPayload);
   }
 
   try {
@@ -1861,7 +1958,7 @@ ctfRouter.get('/certificate/verify/:code', async (req: Request, res: Response) =
     );
     if (dispatched.rows.length > 0) {
       const r = dispatched.rows[0];
-      return res.json({
+      const payload = {
         valid: true,
         certificateId: r.certificate_id,
         fullName: r.recipient_name,
@@ -1871,7 +1968,9 @@ ctfRouter.get('/certificate/verify/:code', async (req: Request, res: Response) =
         totalPoints: Number(r.total_points || 0),
         flagsCaptured: Number(r.flags_captured || 0),
         issuedAt: r.sent_at,
-      });
+      };
+      if (isHtml) return res.status(200).type('html').send(renderCertificateVerifyHtml(payload));
+      return res.json(payload);
     }
 
     const seasonResults = await getSeasonResultsSetting();
@@ -1879,7 +1978,7 @@ ctfRouter.get('/certificate/verify/:code', async (req: Request, res: Response) =
       const standings = await computeAuthoritativeStandings();
       const match = standings.find((s) => s.eligible && s.certificateId === code);
       if (match) {
-        return res.json({
+        const payload = {
           valid: true,
           certificateId: match.certificateId,
           fullName: match.fullName,
@@ -1889,14 +1988,20 @@ ctfRouter.get('/certificate/verify/:code', async (req: Request, res: Response) =
           totalPoints: match.totalPoints,
           flagsCaptured: match.flagsCaptured,
           issuedAt: seasonResults.publishedAt,
-        });
+        };
+        if (isHtml) return res.status(200).type('html').send(renderCertificateVerifyHtml(payload));
+        return res.json(payload);
       }
     }
 
-    return res.status(404).json({ valid: false, error: 'Certificate not found or not yet issued.' });
+    const missingPayload = { valid: false, error: 'Certificate not found or not yet issued.' };
+    if (isHtml) return res.status(404).type('html').send(renderCertificateVerifyHtml(missingPayload));
+    return res.status(404).json(missingPayload);
   } catch (err: any) {
     console.error('[ZeroBreak Certificate] Verify error:', err.message);
-    return res.status(500).json({ valid: false, error: 'Verification failed.' });
+    const failPayload = { valid: false, error: 'Verification failed.' };
+    if (isHtml) return res.status(500).type('html').send(renderCertificateVerifyHtml(failPayload));
+    return res.status(500).json(failPayload);
   }
 });
 
