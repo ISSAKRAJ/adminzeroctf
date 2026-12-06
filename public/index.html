@@ -823,6 +823,41 @@
           </div>
         </div>
 
+        <!-- Animated Walkthrough Video Player -->
+        <div class="guide-video-card">
+          <div class="window-chrome">
+            <div class="window-title">
+              <span class="win-sq cobalt"></span>
+              <span>WATCH FIRST // 1M 50S ANIMATED LAYER WALKTHROUGH</span>
+            </div>
+            <div class="guide-video-actions">
+              <span class="bracket-chip">[ 1080P • VOICEOVER + CAPTIONS ]</span>
+              <a href="/adminzero-explainer.mp4" download="adminzero-explainer.mp4" class="copy-mini-btn">DOWNLOAD MP4</a>
+            </div>
+          </div>
+          <div class="guide-video-wrap">
+            <video
+              id="guide-explainer-video"
+              controls
+              playsinline
+              preload="metadata"
+              poster="/adminzero-explainer-poster.jpg"
+              src="/adminzero-explainer.mp4"
+            >
+              Your browser does not support embedded MP4 playback. <a href="/adminzero-explainer.mp4">Download the video here</a>.
+            </video>
+          </div>
+          <div class="guide-chapters" role="group" aria-label="Video chapters">
+            <button type="button" class="guide-chapter-btn active" data-sec="0.35" onclick="seekGuideVideo(0.35, this)"><span>0:00</span> The Risk</button>
+            <button type="button" class="guide-chapter-btn" data-sec="10.88" onclick="seekGuideVideo(10.88, this)"><span>0:11</span> Gateway</button>
+            <button type="button" class="guide-chapter-btn" data-sec="23.77" onclick="seekGuideVideo(23.77, this)"><span>0:24</span> L1 • L10 • L0 • L3</button>
+            <button type="button" class="guide-chapter-btn" data-sec="44.45" onclick="seekGuideVideo(44.45, this)"><span>0:44</span> L4 &amp; AES Vault</button>
+            <button type="button" class="guide-chapter-btn" data-sec="65.07" onclick="seekGuideVideo(65.07, this)"><span>1:05</span> L6 ➔ L7 AST</button>
+            <button type="button" class="guide-chapter-btn" data-sec="83.82" onclick="seekGuideVideo(83.82, this)"><span>1:24</span> L8 Sandbox + Mask</button>
+            <button type="button" class="guide-chapter-btn" data-sec="98.71" onclick="seekGuideVideo(98.71, this)"><span>1:39</span> Live Proof &amp; CTF</button>
+          </div>
+        </div>
+
         <!-- Core Mental Model -->
         <div class="guide-summary-grid">
           <div class="guide-callout">

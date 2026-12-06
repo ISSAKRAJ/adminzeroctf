@@ -1775,6 +1775,61 @@ footer { background: var(--surface); border-top: 2px solid var(--border-strong);
   border-color: var(--jade);
   color: var(--jade-bright);
 }
+.guide-video-card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--hard-shadow-sm);
+  margin-bottom: 20px;
+}
+.guide-video-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.guide-video-actions a { text-decoration: none; }
+.guide-video-wrap {
+  background: #05070c;
+  border-bottom: 1px solid var(--border-color);
+  position: relative;
+}
+.guide-video-wrap video {
+  width: 100%;
+  max-height: 540px;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background: #05070c;
+}
+.guide-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--well);
+}
+.guide-chapter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: var(--snap);
+}
+.guide-chapter-btn span {
+  color: var(--cobalt);
+  font-weight: 700;
+}
+.guide-chapter-btn:hover,
+.guide-chapter-btn.active {
+  border-color: var(--cobalt);
+  background: var(--cobalt-tint);
+  color: var(--ink);
+}
 .guide-summary-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

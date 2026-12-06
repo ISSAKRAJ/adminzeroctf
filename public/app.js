@@ -989,6 +989,48 @@ function switchView(rawName, syncHash = true) {
   }
   if (page === 'challenges') loadChallengesMeta();
   if (page === 'audit') loadAuditData();
+  if (page !== 'guide') {
+    const vid = document.getElementById('guide-explainer-video');
+    if (vid && !vid.paused) vid.pause();
+  } else {
+    initGuideVideoSync();
+  }
+}
+
+let guideVideoSynced = false;
+function initGuideVideoSync() {
+  if (guideVideoSynced) return;
+  const vid = document.getElementById('guide-explainer-video');
+  if (!vid) return;
+  guideVideoSynced = true;
+  vid.addEventListener('timeupdate', () => {
+    const t = vid.currentTime;
+    const btns = Array.from(document.querySelectorAll('.guide-chapter-btn'));
+    let activeBtn = btns[0];
+    for (const b of btns) {
+      if (t >= Number(b.getAttribute('data-sec') || 0) - 0.15) activeBtn = b;
+    }
+    btns.forEach((b) => b.classList.toggle('active', b === activeBtn));
+  });
+}
+
+function seekGuideVideo(seconds, btn) {
+  initGuideVideoSync();
+  const vid = document.getElementById('guide-explainer-video');
+  if (!vid) return;
+  document.querySelectorAll('.guide-chapter-btn').forEach((b) => {
+    b.classList.toggle('active', b === btn);
+  });
+  const jumpAndPlay = () => {
+    vid.currentTime = seconds;
+    vid.play().catch(() => {});
+  };
+  if (vid.readyState >= 1) {
+    jumpAndPlay();
+  } else {
+    vid.addEventListener('loadedmetadata', jumpAndPlay, { once: true });
+    vid.load();
+  }
 }
 
 function targetLayerInPlayground(layerId) {
