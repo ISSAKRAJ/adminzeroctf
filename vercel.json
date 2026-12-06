@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/audit",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ],
   "redirects": [
