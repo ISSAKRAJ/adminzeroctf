@@ -75,15 +75,45 @@ function formatShortDate(iso: string): string {
   return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
-function circlePath(cx: number, cy: number, r: number): string {
-  const k = 0.5522847498 * r;
+function shieldPath(cx: number, bottomY: number, width: number, height: number): string {
+  const hw = width / 2;
+  const yTopCrown = bottomY + height;
+  const yShoulder = bottomY + height * 0.89;
+  const yBend = bottomY + height * 0.43;
   return [
-    `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m`,
-    `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c`,
-    `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c`,
-    `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c`,
-    `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c`,
+    `${cx.toFixed(2)} ${yTopCrown.toFixed(2)} m`,
+    `${(cx + hw).toFixed(2)} ${yShoulder.toFixed(2)} l`,
+    `${(cx + hw).toFixed(2)} ${yBend.toFixed(2)} l`,
+    `${(cx + hw).toFixed(2)} ${(bottomY + height * 0.19).toFixed(2)} ${(cx + hw * 0.42).toFixed(2)} ${(bottomY + height * 0.08).toFixed(2)} ${cx.toFixed(2)} ${bottomY.toFixed(2)} c`,
+    `${(cx - hw * 0.42).toFixed(2)} ${(bottomY + height * 0.08).toFixed(2)} ${(cx - hw).toFixed(2)} ${(bottomY + height * 0.19).toFixed(2)} ${(cx - hw).toFixed(2)} ${yBend.toFixed(2)} c`,
+    `${(cx - hw).toFixed(2)} ${yShoulder.toFixed(2)} l`,
+    'h',
   ].join(' ');
+}
+
+function shieldLeftHalfPath(cx: number, bottomY: number, width: number, height: number): string {
+  const hw = width / 2;
+  const yTopCrown = bottomY + height;
+  const yShoulder = bottomY + height * 0.89;
+  const yBend = bottomY + height * 0.43;
+  return [
+    `${cx.toFixed(2)} ${yTopCrown.toFixed(2)} m`,
+    `${cx.toFixed(2)} ${bottomY.toFixed(2)} l`,
+    `${(cx - hw * 0.42).toFixed(2)} ${(bottomY + height * 0.08).toFixed(2)} ${(cx - hw).toFixed(2)} ${(bottomY + height * 0.19).toFixed(2)} ${(cx - hw).toFixed(2)} ${yBend.toFixed(2)} c`,
+    `${(cx - hw).toFixed(2)} ${yShoulder.toFixed(2)} l`,
+    'h',
+  ].join(' ');
+}
+
+function centerMono(
+  text: string,
+  cx: number,
+  y: number,
+  size: number,
+  rgb: string
+): string {
+  const estWidth = text.length * size * 0.6;
+  return textAt(text, cx - estWidth / 2, y, 'F4', size, rgb);
 }
 
 /**
@@ -166,7 +196,7 @@ function qrMatrixCommands(verifyUrl: string, boxX: number, boxY: number, boxSize
 export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
   const isMerit = data.tier === 'MERIT_TOP5';
   const recipientName = (data.fullName || data.handle || 'Challenger').trim().slice(0, 56);
-  const nameSize = recipientName.length > 30 ? 24 : recipientName.length > 20 ? 29 : 34;
+  const nameSize = recipientName.length > 32 ? 22 : recipientName.length > 22 ? 27 : 33;
   const shortDate = formatShortDate(data.issuedAt);
 
   const eyebrow = 'GLITCHGO.TECH  //  PROOF-OF-SKILL LEDGER (MSME: UDYAM-AP-17-0080333)';
@@ -179,7 +209,7 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
     ? `has earned Verified Rank #${data.rank || 1} in the ZeroBreak CTF Season 01 AI Security Challenge hosted by GlitchGo (AdminZero Cloud AI Privacy Gateway), proving exploit capability across ${data.flagsCaptured}/6 security gates (${data.totalPoints} / 1050 PTS, ${data.firstBloods} First Bloods) against deterministic OWASP LLM Top 10 (2026) and India DPDP Rules (2025) defenses.`
     : `has recorded verified adversarial red-team runs in the ZeroBreak CTF Season 01 AI Security Challenge hosted by GlitchGo (AdminZero Cloud AI Privacy Gateway), benchmarking ${data.flagsCaptured}/6 security gates (${data.totalPoints} / 1050 PTS) against deterministic OWASP LLM Top 10 (2026) and India DPDP Rules (2025) guardrails.`;
 
-  const bodyLines = wrapLines(bodyText, 94);
+  const bodyLines = wrapLines(bodyText, 82);
 
   // Palette matching GlitchGo official website (glitchgo/src/app/globals.css) + uploaded GG logo
   const bgObsidian = '0.035 0.035 0.043';     // #09090B --color-dark-bg
@@ -274,12 +304,37 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
     ),
   ];
 
-  // Narrative body lines
+  // Narrative body lines + Heroic Right-Side Proof Shield Crest
   let bodyY = 323;
   for (const line of bodyLines) {
-    cmds.push(textAt(line, 44, bodyY, 'F1', 10.8, textLight));
-    bodyY -= 15.5;
+    cmds.push(textAt(line, 44, bodyY, 'F1', 10.6, textLight));
+    bodyY -= 15.2;
   }
+
+  // Right-side Hero Cyber Shield Crest (x = 619..733, y = 268..418) balancing recipient block
+  const heroRankText = isMerit ? `RANK #${data.rank || 1}` : 'VERIFIED';
+  const heroSubText = isMerit ? 'MERIT PROOF' : 'PROOF SEAL';
+  cmds.push(
+    '0.047 0.059 0.098 rg',
+    `${shieldPath(676, 268, 114, 150)} f`,
+    '0.071 0.090 0.157 rg',
+    `${shieldLeftHalfPath(676, 268, 114, 150)} f`,
+    `1.6 w ${brandBlue} RG`,
+    `${shieldPath(676, 268, 114, 150)} S`,
+    `0.9 w ${brandOrange} RG`,
+    `${shieldPath(676, 276, 100, 134)} S`,
+    // Centered GlitchGo 3 ascending security bars near top of shield
+    `${brandBlue} rg`,
+    '667 377 4 8 re f',
+    `${brandPurple} rg`,
+    '674 377 4 12 re f',
+    `${brandOrange} rg`,
+    '681 377 4 16 re f',
+    centerMono(heroRankText, 676, 351, isMerit ? 15.5 : 13.5, textWhite),
+    centerMono(heroSubText, 676, 334, 8.6, orangeText),
+    centerMono('ZEROBREAK S01', 676, 318, 7.6, skyBlue),
+    centerMono(`${data.flagsCaptured}/6 GATES`, 676, 302, 8.2, textMuted)
+  );
 
   // 7. Three Telemetry Bento Cards Row (Matching GlitchGo Dark Surface UI)
   const cards = [
@@ -326,15 +381,17 @@ export function buildCertificatePdf(data: CertificatePdfParams): Buffer {
     `0.9 w ${zincBorder} RG`,
     '44 44 704 134 re S',
 
-    // Concentric GlitchGo Cryptographic Proof Emblem (Non-Govt Stamp)
+    // Dual-Tone GlitchGo Cryptographic Proof Shield (Non-Govt Stamp)
     `${bgObsidian} rg`,
-    `${circlePath(94, 111, 28)} f`,
+    `${shieldPath(94, 79, 54, 64)} f`,
+    '0.067 0.086 0.149 rg',
+    `${shieldLeftHalfPath(94, 79, 54, 64)} f`,
     `1.6 w ${brandBlue} RG`,
-    `${circlePath(94, 111, 28)} S`,
+    `${shieldPath(94, 79, 54, 64)} S`,
     `0.9 w ${brandOrange} RG`,
-    `${circlePath(94, 111, 22)} S`,
-    textAt('GG CTF', 77.0, 114, 'F4', 8.8, textWhite, 0.4),
-    textAt('PROOF', 79.0, 102, 'F4', 8.0, orangeText, 0.4),
+    `${shieldPath(94, 83, 46, 56)} S`,
+    centerMono('GG CTF', 94, 114, 8.6, textWhite),
+    centerMono('PROOF', 94, 101, 8.0, orangeText),
 
     // Institutional Issuer Details (plain MSME registration text matching glitchgo.tech footer)
     textAt('ISSUING LAB  |  CRYPTOGRAPHICALLY VERIFIED EXECUTION PROOF', 136, 150, 'F4', 8.0, skyBlue, 0.4),
