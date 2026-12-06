@@ -3,14 +3,17 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { pool, executeReadOnlyQuery } from '../lib/db.js';
 import {
+  createAdminSessionToken,
   createSessionToken,
   hashPassword,
   isValidAdminKey,
   validateHandle,
   validateSocialUrl,
+  verifyAdminSessionToken,
   verifyPassword,
   verifySessionToken,
 } from '../lib/auth.js';
+import { getAdminConsoleHtml } from '../lib/admin-console.js';
 import { scanPrompt, Threat } from '../lib/prompt-firewall.js';
 import { scrubPII } from '../lib/pii-scrubber.js';
 import { AstFirewallError, validateQuery } from '../lib/ast-firewall.js';
@@ -249,6 +252,26 @@ async function requirePlayerAuth(req: AuthedRequest, res: Response, next: NextFu
   }
 }
 
+const ADMIN_COOKIE_NAME = 'zrb_admin_session';
+
+function parseAdminCookie(cookieHeader: string | undefined): string | undefined {
+  if (!cookieHeader) return undefined;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === ADMIN_COOKIE_NAME) {
+      const val = part.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
+  }
+  return undefined;
+}
+
 function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
   const { ip } = getClientIp(req);
   const cutoff = Date.now() - AUTH_WINDOW_MS;
@@ -257,14 +280,35 @@ function requireAdminAuth(req: Request, res: Response, next: NextFunction) {
     return res.status(429).json({ error: 'Too many failed admin authentication attempts. Try again later.' });
   }
 
-  if (!isValidAdminKey(req.headers['x-admin-key'])) {
+  const adminKeyHeader = req.headers['x-admin-key'];
+  if (typeof adminKeyHeader === 'string' && adminKeyHeader.length > 0) {
+    if (isValidAdminKey(adminKeyHeader)) {
+      adminFailMap.delete(ip);
+      return next();
+    }
     recentFails.push(Date.now());
     adminFailMap.set(ip, recentFails);
     return res.status(403).json({ error: 'Forbidden: Invalid or unconfigured admin key.' });
   }
 
-  adminFailMap.delete(ip);
-  return next();
+  const authHeader = req.headers.authorization;
+  if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (verifyAdminSessionToken(token)) {
+      adminFailMap.delete(ip);
+      return next();
+    }
+  }
+
+  const cookieToken = parseAdminCookie(req.headers.cookie);
+  if (cookieToken && verifyAdminSessionToken(cookieToken)) {
+    adminFailMap.delete(ip);
+    return next();
+  }
+
+  recentFails.push(Date.now());
+  adminFailMap.set(ip, recentFails);
+  return res.status(403).json({ error: 'Forbidden: Invalid or unconfigured admin credentials.' });
 }
 
 // ─── Attempt & Flag Solve Persistence ─────────────────────────────────────────
@@ -1540,6 +1584,61 @@ ctfRouter.get('/leaderboard', async (_req, res) => {
     console.error('[ZeroBreak CTF] /leaderboard error:', err.message);
     return res.status(500).json({ error: 'Failed to load leaderboard.' });
   }
+});
+
+// ─── ADMIN: POST /api/ctf/admin/login — Single-Code Verification ─────────────
+ctfRouter.post('/admin/login', (req: Request, res: Response) => {
+  const { ip } = getClientIp(req);
+  const cutoff = Date.now() - AUTH_WINDOW_MS;
+  const recentFails = (adminFailMap.get(ip) || []).filter((t) => t > cutoff);
+  if (recentFails.length >= ADMIN_FAIL_LIMIT) {
+    return res.status(429).json({ error: 'Too many failed verification attempts. Try again later.' });
+  }
+
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const candidate = typeof body.code === 'string' ? body.code : body.key;
+  if (!isValidAdminKey(candidate)) {
+    recentFails.push(Date.now());
+    adminFailMap.set(ip, recentFails);
+    return res.status(403).json({ error: 'Invalid access code.' });
+  }
+
+  adminFailMap.delete(ip);
+
+  try {
+    const token = createAdminSessionToken();
+    const isProd = process.env.NODE_ENV === 'production';
+    res.cookie(ADMIN_COOKIE_NAME, token, {
+      httpOnly: true,
+      sameSite: isProd ? 'none' : 'lax',
+      secure: isProd,
+      path: '/api/ctf/admin',
+      maxAge: 12 * 60 * 60 * 1000,
+    });
+    return res.json({ success: true, token, expiresInSeconds: 12 * 60 * 60 });
+  } catch (err: any) {
+    console.error('[ZeroBreak CTF Admin] Login token error:', err.message);
+    return res.status(503).json({ error: 'Admin authentication is not configured on the server.' });
+  }
+});
+
+// ─── ADMIN: POST /api/ctf/admin/logout ───────────────────────────────────────
+ctfRouter.post('/admin/logout', (_req: Request, res: Response) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  res.clearCookie(ADMIN_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: isProd ? 'none' : 'lax',
+    secure: isProd,
+    path: '/api/ctf/admin',
+  });
+  return res.json({ success: true });
+});
+
+// ─── ADMIN: GET /api/ctf/admin/console — Authenticated Admin Console UI ──────
+ctfRouter.get('/admin/console', requireAdminAuth, (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  return res.send(getAdminConsoleHtml());
 });
 
 // ─── ADMIN: GET /api/ctf/admin/dashboard ────────────────────────────────────

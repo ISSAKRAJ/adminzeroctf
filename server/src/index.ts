@@ -46,6 +46,7 @@ app.use(
     },
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Admin-Key'],
+    credentials: true,
     exposedHeaders: [
       'X-RateLimit-Limit',
       'X-RateLimit-Remaining',

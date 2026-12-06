@@ -954,6 +954,25 @@
     </div>
   </div>
 
+  <div id="diag-gate" class="modal-backdrop" role="dialog" aria-modal="true" style="display:none">
+    <div class="diag-card">
+      <div class="window-chrome">
+        <div class="window-title">
+          <span class="win-sq"></span>
+          <span>SYS_SYNC // KEY_CHECK</span>
+        </div>
+        <button type="button" class="win-close-btn" id="diag-close-btn" aria-label="Close">×</button>
+      </div>
+      <form id="diag-form" class="diag-body">
+        <label class="ob-label" for="diag-code">Access Code</label>
+        <input type="password" id="diag-code" class="ob-input" placeholder="Enter code" autocomplete="off" required />
+        <div id="diag-err" class="ob-error" style="display:none"></div>
+        <button type="submit" id="diag-submit" class="ob-btn ob-btn-full">UNLOCK</button>
+      </form>
+    </div>
+  </div>
+  <div id="diag-workspace" class="diag-workspace" style="display:none"></div>
+
   <script src="app.js"></script>
 </body>
 </html>

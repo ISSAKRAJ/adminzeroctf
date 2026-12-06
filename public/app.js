@@ -158,6 +158,156 @@ function initWorkstationWidgets() {
   }
 }
 
+let activeDiagToken = '';
+
+function openDiagGate() {
+  const gate = document.getElementById('diag-gate');
+  const codeEl = document.getElementById('diag-code');
+  const errEl = document.getElementById('diag-err');
+  if (!gate || !codeEl) return;
+  if (errEl) {
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+  }
+  codeEl.value = '';
+  gate.style.display = 'flex';
+  setTimeout(() => codeEl.focus(), 20);
+}
+
+function closeDiagGate() {
+  const gate = document.getElementById('diag-gate');
+  const codeEl = document.getElementById('diag-code');
+  if (codeEl) codeEl.value = '';
+  if (gate) gate.style.display = 'none';
+}
+
+function closeDiagWorkspace() {
+  const ws = document.getElementById('diag-workspace');
+  if (ws) {
+    ws.innerHTML = '';
+    ws.style.display = 'none';
+  }
+  document.body.style.overflow = '';
+  activeDiagToken = '';
+  fetch(`${API_BASE}/admin/logout`, { method: 'POST', credentials: 'include' }).catch(() => {});
+}
+
+(function initDiagPortal() {
+  const clockEl = document.getElementById('live-clock');
+  if (clockEl) {
+    clockEl.addEventListener('click', () => {
+      openDiagGate();
+    });
+  }
+
+  const gate = document.getElementById('diag-gate');
+  const closeBtn = document.getElementById('diag-close-btn');
+  const form = document.getElementById('diag-form');
+  if (!gate || !form) return;
+
+  if (closeBtn) closeBtn.addEventListener('click', closeDiagGate);
+  gate.addEventListener('click', (e) => {
+    if (e.target === gate) closeDiagGate();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && gate.style.display !== 'none') closeDiagGate();
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const codeEl = document.getElementById('diag-code');
+    const errEl = document.getElementById('diag-err');
+    const submitBtn = document.getElementById('diag-submit');
+    const code = (codeEl?.value || '').trim();
+    if (!code) return;
+
+    if (errEl) {
+      errEl.style.display = 'none';
+      errEl.textContent = '';
+    }
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'VERIFYING...';
+    }
+
+    try {
+      const loginRes = await fetch(`${API_BASE}/admin/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const loginData = await loginRes.json().catch(() => ({}));
+      if (!loginRes.ok || !loginData?.token) {
+        if (errEl) {
+          errEl.textContent = loginData?.error || 'Invalid access code.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+
+      const token = String(loginData.token);
+      const consoleRes = await fetch(`${API_BASE}/admin/console`, {
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!consoleRes.ok) {
+        if (errEl) {
+          errEl.textContent = 'Failed to load console.';
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+
+      const html = await consoleRes.text();
+      activeDiagToken = token;
+      closeDiagGate();
+
+      const ws = document.getElementById('diag-workspace');
+      if (!ws) return;
+      ws.innerHTML = '';
+      ws.style.display = 'block';
+      document.body.style.overflow = 'hidden';
+
+      const iframe = document.createElement('iframe');
+      iframe.id = 'diag-frame';
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.type === 'zrb-admin-ready') {
+          channel.port1.postMessage({
+            type: 'zrb-admin-init',
+            apiBase: API_BASE.replace(/\/api\/ctf$/, ''),
+            token: activeDiagToken,
+          });
+        } else if (msg.type === 'zrb-admin-close') {
+          closeDiagWorkspace();
+        }
+      };
+      channel.port1.start();
+
+      iframe.addEventListener('load', () => {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.postMessage({ type: 'zrb-admin-port' }, '*', [channel.port2]);
+        }
+      });
+      iframe.srcdoc = html;
+      ws.appendChild(iframe);
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err?.message || 'Connection failed.';
+        errEl.style.display = 'block';
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'UNLOCK';
+      }
+    }
+  });
+})();
+
 function getBrowserInfo() {
   return {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || '',

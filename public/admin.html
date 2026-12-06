@@ -286,6 +286,7 @@
       <span class="last-updated" id="last-updated">—</span>
       <button class="export-btn" onclick="exportAllData()">⬇ Export Full JSON</button>
       <button class="refresh-btn" onclick="loadDashboard(true)">⟳ Refresh</button>
+      <button class="refresh-btn" id="lock-exit-btn" onclick="lockAndExit()" style="display:none;border-color:rgba(107,114,128,.4);color:#e5e7eb;background:rgba(31,41,55,.45)">Lock &amp; Exit</button>
     </div>
   </div>
 
@@ -501,7 +502,20 @@
 <script>
 let API_BASE = '';
 let ADMIN_KEY = '';
+let ADMIN_TOKEN = '';
+let PARENT_PORT = null;
 let dashData = null;
+
+function adminHeaders(extra = {}) {
+  if (ADMIN_TOKEN) {
+    return Object.assign({ Authorization: 'Bearer ' + ADMIN_TOKEN }, extra);
+  }
+  return Object.assign({ 'X-Admin-Key': ADMIN_KEY }, extra);
+}
+
+function hasAdminAuth() {
+  return Boolean(API_BASE && (ADMIN_TOKEN || ADMIN_KEY));
+}
 let rawData = [];
 let filteredRaw = [];
 let allPlayers = [];
@@ -590,18 +604,32 @@ async function login() {
   errEl.style.display = 'none';
 
   try {
+    const loginRes = await fetch(`${url}/api/ctf/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: key }),
+    });
+    if (!loginRes.ok) {
+      showLoginError(`Error ${loginRes.status} — invalid admin key or backend error.`);
+      return;
+    }
+    const loginData = await loginRes.json();
+    API_BASE = url;
+    ADMIN_TOKEN = loginData.token || '';
+    ADMIN_KEY = ADMIN_TOKEN ? '' : key;
+
     const res = await fetch(`${url}/api/ctf/admin/dashboard`, {
-      headers: { 'X-Admin-Key': key }
+      headers: adminHeaders()
     });
     if (!res.ok) {
       showLoginError(`Error ${res.status} — invalid admin key or backend error.`);
       return;
     }
     const data = await res.json();
-    API_BASE = url;
-    ADMIN_KEY = key;
     document.getElementById('login-gate').style.display = 'none';
     document.getElementById('app').style.display = 'block';
+    const lockBtn = document.getElementById('lock-exit-btn');
+    if (lockBtn) lockBtn.style.display = 'inline-block';
     initColumnPicker();
     renderDashboard(data);
     setSyncMode(document.getElementById('sync-mode-select').value || 'sse_15');
@@ -609,6 +637,54 @@ async function login() {
     showLoginError('Could not reach backend: ' + e.message);
   }
 }
+
+function lockAndExit() {
+  disconnectLiveStream();
+  if (pollInterval) {
+    clearInterval(pollInterval);
+    pollInterval = null;
+  }
+  ADMIN_TOKEN = '';
+  ADMIN_KEY = '';
+  dashData = null;
+  rawData = [];
+  filteredRaw = [];
+  allPlayers = [];
+  filteredPlayers = [];
+  liveEvents = [];
+  if (PARENT_PORT) {
+    try { PARENT_PORT.postMessage({ type: 'zrb-admin-close' }); } catch {}
+    return;
+  }
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-gate').style.display = 'flex';
+  const keyEl = document.getElementById('admin-key');
+  if (keyEl) keyEl.value = '';
+}
+
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || !event.data || event.data.type !== 'zrb-admin-port') return;
+  const port = event.ports && event.ports[0];
+  if (!port) return;
+  PARENT_PORT = port;
+  port.onmessage = (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.type !== 'zrb-admin-init') return;
+    API_BASE = String(msg.apiBase || '').replace(/\/$/, '');
+    ADMIN_TOKEN = String(msg.token || '');
+    ADMIN_KEY = '';
+    if (!API_BASE || !ADMIN_TOKEN) return;
+    document.getElementById('login-gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    const lockBtn = document.getElementById('lock-exit-btn');
+    if (lockBtn) lockBtn.style.display = 'inline-block';
+    initColumnPicker();
+    loadDashboard(true);
+    setSyncMode(document.getElementById('sync-mode-select').value || 'sse_15');
+  };
+  port.start();
+  port.postMessage({ type: 'zrb-admin-ready' });
+});
 
 function showLoginError(msg) {
   const el = document.getElementById('login-error');
@@ -671,7 +747,7 @@ function disconnectLiveStream() {
 }
 
 async function connectLiveStream() {
-  if (!API_BASE || !ADMIN_KEY || syncMode !== 'sse_15') return;
+  if (!hasAdminAuth() || syncMode !== 'sse_15') return;
   disconnectLiveStream();
   const controller = new AbortController();
   sseAbort = controller;
@@ -679,7 +755,7 @@ async function connectLiveStream() {
 
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/stream`, {
-      headers: { 'X-Admin-Key': ADMIN_KEY, Accept: 'text/event-stream' },
+      headers: adminHeaders({ Accept: 'text/event-stream' }),
       signal: controller.signal,
     });
     if (!res.ok || !res.body) {
@@ -782,11 +858,15 @@ function handleStreamEvent(eventName, frame) {
 }
 
 async function loadDashboard(isManual = false) {
-  if (!API_BASE || !ADMIN_KEY) return;
+  if (!hasAdminAuth()) return;
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/dashboard`, {
-      headers: { 'X-Admin-Key': ADMIN_KEY }
+      headers: adminHeaders()
     });
+    if (res.status === 401 || res.status === 403) {
+      lockAndExit();
+      return;
+    }
     if (!res.ok) {
       console.warn('Dashboard refresh failed with HTTP', res.status);
       return;
@@ -800,10 +880,10 @@ async function loadDashboard(isManual = false) {
 }
 
 async function exportAllData() {
-  if (!API_BASE || !ADMIN_KEY) return;
+  if (!hasAdminAuth()) return;
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/export`, {
-      headers: { 'X-Admin-Key': ADMIN_KEY }
+      headers: adminHeaders()
     });
     if (!res.ok) return;
     const blob = await res.blob();
@@ -1283,7 +1363,7 @@ function onRawLimitChange() {
 }
 
 async function queryServerAttempts() {
-  if (!API_BASE || !ADMIN_KEY) return;
+  if (!hasAdminAuth()) return;
   const limitVal = document.getElementById('raw-limit-select').value;
   const limit = limitVal === 'buffer' ? '250' : limitVal;
   const params = new URLSearchParams();
@@ -1304,7 +1384,7 @@ async function queryServerAttempts() {
   try {
     document.getElementById('raw-count-label').textContent = 'Querying server...';
     const res = await fetch(`${API_BASE}/api/ctf/admin/attempts?${params.toString()}`, {
-      headers: { 'X-Admin-Key': ADMIN_KEY }
+      headers: adminHeaders()
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -1436,7 +1516,7 @@ async function openPlayerModal(handle) {
 
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/player/${encodeURIComponent(handle)}`, {
-      headers: { 'X-Admin-Key': ADMIN_KEY }
+      headers: adminHeaders()
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -1452,7 +1532,7 @@ async function moderatePlayer(handle, action) {
   try {
     const res = await fetch(`${API_BASE}/api/ctf/admin/player/${encodeURIComponent(handle)}/ban`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Key': ADMIN_KEY },
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ action, reason: reason || '' }),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);

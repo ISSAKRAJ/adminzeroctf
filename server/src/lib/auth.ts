@@ -10,11 +10,21 @@ export interface SessionPayload {
   exp: number;
 }
 
+export interface AdminSessionPayload {
+  typ: 'ctf_admin';
+  role: 'admin';
+  iat: number;
+  exp: number;
+}
+
+const ADMIN_TOKEN_TTL_SECONDS = 12 * 60 * 60;
+
 function getSessionSecret(): string {
   const raw =
     process.env.CTF_SESSION_SECRET ||
     process.env.ENCRYPTION_KEY ||
-    process.env.CTF_ADMIN_KEY;
+    process.env.CTF_ADMIN_KEY ||
+    process.env.ADMIN_ACCESS_CODE;
   if (!raw || raw.trim().length < 16) {
     throw new Error('Server auth secret missing: set CTF_SESSION_SECRET (or ENCRYPTION_KEY / CTF_ADMIN_KEY).');
   }
@@ -22,14 +32,14 @@ function getSessionSecret(): string {
 }
 
 /**
- * Constant-time admin key check that fails closed when CTF_ADMIN_KEY is unset.
+ * Constant-time admin key check that fails closed when CTF_ADMIN_KEY / ADMIN_ACCESS_CODE is unset.
  */
 export function isValidAdminKey(provided: unknown): boolean {
-  const expected = process.env.CTF_ADMIN_KEY;
-  if (!expected || expected.trim().length === 0) return false;
-  if (typeof provided !== 'string' || provided.length === 0) return false;
+  const expected = (process.env.CTF_ADMIN_KEY || process.env.ADMIN_ACCESS_CODE || '').trim();
+  if (!expected) return false;
+  if (typeof provided !== 'string' || provided.trim().length === 0) return false;
 
-  const a = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  const a = crypto.createHash('sha256').update(provided.trim(), 'utf8').digest();
   const b = crypto.createHash('sha256').update(expected, 'utf8').digest();
   return crypto.timingSafeEqual(a, b);
 }
@@ -100,7 +110,71 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
 
   try {
     const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
-    if (!parsed || typeof parsed.pid !== 'number' || typeof parsed.handle !== 'string') {
+    if (
+      !parsed ||
+      (parsed as any).typ === 'ctf_admin' ||
+      typeof parsed.pid !== 'number' ||
+      typeof parsed.handle !== 'string'
+    ) {
+      return null;
+    }
+    const now = Math.floor(Date.now() / 1000);
+    if (typeof parsed.exp !== 'number' || parsed.exp < now) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Signs an HMAC-SHA256 bearer/cookie session token exclusively for verified administrators.
+ */
+export function createAdminSessionToken(): string {
+  const secret = getSessionSecret();
+  const now = Math.floor(Date.now() / 1000);
+  const payload: AdminSessionPayload = {
+    typ: 'ctf_admin',
+    role: 'admin',
+    iat: now,
+    exp: now + ADMIN_TOKEN_TTL_SECONDS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+/**
+ * Verifies an administrator session token, rejecting player tokens and expired signatures.
+ */
+export function verifyAdminSessionToken(token: string | undefined): AdminSessionPayload | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return null;
+
+  let secret: string;
+  try {
+    secret = getSessionSecret();
+  } catch {
+    return null;
+  }
+
+  const expectedSig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as AdminSessionPayload;
+    if (!parsed || parsed.typ !== 'ctf_admin' || parsed.role !== 'admin') {
+      return null;
+    }
+    if ((parsed as any).pid !== undefined) {
       return null;
     }
     const now = Math.floor(Date.now() / 1000);
