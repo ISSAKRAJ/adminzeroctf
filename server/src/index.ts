@@ -111,6 +111,30 @@ app.get('/health', async (req, res) => {
 // CTF routes
 app.use('/api/ctf', ctfRouter);
 
+// Clean JSON error handler for malformed JSON bodies, payload limits, or CORS rejections
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Malformed JSON request body.', code: 'INVALID_JSON' });
+  }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload exceeds 256KB limit.', code: 'PAYLOAD_TOO_LARGE' });
+  }
+  const msg = String(err?.message || 'Request failed');
+  if (msg.includes('not allowed by CORS')) {
+    return res.status(403).json({ error: msg, code: 'CORS_FORBIDDEN' });
+  }
+  console.error('[ZeroBreak HTTP] Unhandled route error:', msg);
+  return res.status(500).json({ error: 'Internal server error.', code: 'INTERNAL_ERROR' });
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[ZeroBreak Process] Unhandled rejection:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[ZeroBreak Process] Uncaught exception:', err);
+});
+
 async function start(): Promise<void> {
   try {
     await ensureSchema();
@@ -119,13 +143,17 @@ async function start(): Promise<void> {
     console.error('[ZeroBreak CTF] Schema initialization warning:', err.message);
   }
 
-  app.listen(PORT, () => {
+  const server = app.listen(PORT, () => {
     console.log(`╔═════════════════════════════════════════════╗`);
     console.log(`║   ZeroBreak CTF Backend v3.0 Running        ║`);
     console.log(`║   Port: ${String(PORT).padEnd(5)} | Env: ${(process.env.NODE_ENV || 'development').padEnd(16)}║`);
     console.log(`║   Admin: /api/ctf/admin/dashboard           ║`);
     console.log(`╚═════════════════════════════════════════════╝`);
   });
+
+  // Exceed Render/Cloudflare 60s upstream idle keepalive to prevent spurious 502 resets
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
 }
 
 start();

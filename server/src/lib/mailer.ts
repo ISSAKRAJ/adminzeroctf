@@ -296,6 +296,31 @@ async function sendViaSmtp(opts: SendMailOptions, from: string): Promise<void> {
   });
 }
 
+async function fetchMailApiWithRetry(url: string, init: RequestInit): Promise<globalThis.Response> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        signal: AbortSignal.timeout(15_000),
+      });
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 750));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 750));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Mail delivery request failed');
+}
+
 export async function sendEmailWithAttachment(opts: SendMailOptions): Promise<{
   provider: string;
   id?: string;
@@ -308,7 +333,7 @@ export async function sendEmailWithAttachment(opts: SendMailOptions): Promise<{
   if (status.provider === 'gmail_webhook') {
     const webhookUrl = process.env.GMAIL_WEBHOOK_URL!.trim();
     const webhookSecret = (process.env.GMAIL_WEBHOOK_SECRET || '').trim();
-    const res = await fetch(webhookUrl, {
+    const res = await fetchMailApiWithRetry(webhookUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       redirect: 'follow',
@@ -325,8 +350,8 @@ export async function sendEmailWithAttachment(opts: SendMailOptions): Promise<{
       }),
     });
     const raw = await res.text().catch(() => '');
-    if (/<html/i.test(raw) && /ServiceLogin|accounts\.google\.com/i.test(raw)) {
-      throw new Error('Apps Script returned Google login page — deploy Web App with "Who has access: Anyone".');
+    if (/<html/i.test(raw) && /ServiceLogin|accounts\.google\.com|You need access/i.test(raw)) {
+      throw new Error('Apps Script denied access — deploy Web App with "Who has access: Anyone".');
     }
     let parsed: any = null;
     try {
@@ -342,7 +367,7 @@ export async function sendEmailWithAttachment(opts: SendMailOptions): Promise<{
 
   if (status.provider === 'resend') {
     const apiKey = process.env.RESEND_API_KEY!.trim();
-    const res = await fetch('https://api.resend.com/emails', {
+    const res = await fetchMailApiWithRetry('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -375,7 +400,7 @@ export async function sendEmailWithAttachment(opts: SendMailOptions): Promise<{
   if (status.provider === 'brevo') {
     const apiKey = process.env.BREVO_API_KEY!.trim();
     const fromParsed = extractEmailAddress(status.from);
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    const res = await fetchMailApiWithRetry('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
         'api-key': apiKey,

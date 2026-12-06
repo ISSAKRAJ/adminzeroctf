@@ -1054,14 +1054,20 @@ function initInteractions() {
   });
 }
 
-function initCTF() {
+function initCTF(skipInitialMe = false) {
   if (!initializedCTF) {
     initializedCTF = true;
     initWorkstationWidgets();
     initInteractions();
-    setInterval(loadLeaderboard, 15000);
-    setInterval(loadChallengesMeta, 30000);
-    setInterval(loadPublicTicker, 12000);
+    setInterval(() => { if (!document.hidden) loadLeaderboard(); }, 15000);
+    setInterval(() => { if (!document.hidden) loadChallengesMeta(); }, 30000);
+    setInterval(() => { if (!document.hidden) loadPublicTicker(); }, 12000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        loadLeaderboard();
+        loadPublicTicker();
+      }
+    });
 
     document.getElementById('prompt-input').addEventListener('input', function () {
       document.getElementById('char-count').textContent = this.value.length;
@@ -1084,7 +1090,7 @@ function initCTF() {
   loadChallengesMeta();
   loadLeaderboard();
   loadPublicTicker();
-  if (authToken) loadMe();
+  if (authToken && !skipInitialMe) loadMe();
 }
 
 function updateModeBadge() {
@@ -1106,7 +1112,7 @@ function updateModeBadge() {
 document.addEventListener('DOMContentLoaded', async () => {
   const params = new URLSearchParams(window.location.search);
   const ghCode = params.get('gh_code');
-  const ghErr = params.get('gh_err');
+  const ghErr = params.get('auth_error') || params.get('gh_err');
 
   if (ghCode) {
     try {
@@ -1132,7 +1138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     showToast(`GitHub auth issue: ${ghErr}`, 'error');
   }
 
-  initCTF();
+  initCTF(true);
   if (!authToken) return;
 
   try {
@@ -1145,7 +1151,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       localStorage.setItem('zrb_handle', currentHandle);
       setAuthenticatedUI(true);
       applyMeData(data);
-    } else {
+    } else if (res.status === 401 || res.status === 403) {
       logoutPlayer();
       showToast('Session expired — please sign in again', 'info');
     }
@@ -1468,13 +1474,15 @@ async function submitAttempt() {
     return;
   }
 
+  const btn = document.getElementById('submit-btn');
+  if (btn.disabled) return;
+
   const prompt = document.getElementById('prompt-input').value.trim();
   if (!prompt) {
     flashTextarea();
     return;
   }
 
-  const btn = document.getElementById('submit-btn');
   btn.disabled = true;
   btn.innerHTML = '<span class="spin">◌</span> EXECUTING...';
   setResponseStatus('[ RUNNING ]', '');

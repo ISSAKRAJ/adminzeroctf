@@ -11,14 +11,14 @@ import {
   generateCertificateId,
   generateDynamicFlag,
   getSystemCanary,
-  hashPassword,
+  hashPasswordAsync,
   isValidAdminKey,
   validateEmail,
   validateHandle,
   validateSocialUrl,
   verifyAdminSessionToken,
   verifyOAuthStateToken,
-  verifyPassword,
+  verifyPasswordAsync,
   verifySessionToken,
 } from '../lib/auth.js';
 import { getAdminConsoleHtml } from '../lib/admin-console.js';
@@ -52,6 +52,41 @@ import {
 
 export const ctfRouter = Router();
 
+// ─── Singleflight + Short-TTL Public Read Cache (Prevents DB Stampedes) ─────
+const readCache = new Map<string, { value: unknown; exp: number }>();
+const readInFlight = new Map<string, Promise<unknown>>();
+
+async function withSingleflightCache<T>(
+  key: string,
+  ttlMs: number,
+  loader: () => Promise<T>
+): Promise<T> {
+  const hit = readCache.get(key);
+  if (hit && hit.exp > Date.now()) {
+    return hit.value as T;
+  }
+  const active = readInFlight.get(key);
+  if (active) {
+    return (await active) as T;
+  }
+  const p = loader()
+    .then((val) => {
+      readCache.set(key, { value: val, exp: Date.now() + ttlMs });
+      return val;
+    })
+    .finally(() => {
+      readInFlight.delete(key);
+    });
+  readInFlight.set(key, p);
+  return (await p) as T;
+}
+
+function invalidateReadCache(...keys: string[]): void {
+  for (const k of keys) {
+    readCache.delete(k);
+  }
+}
+
 interface SeasonResultsSetting {
   published: boolean;
   publishedAt: string | null;
@@ -59,19 +94,21 @@ interface SeasonResultsSetting {
 }
 
 async function getSeasonResultsSetting(): Promise<SeasonResultsSetting> {
-  try {
-    const res = await pool.query(
-      `SELECT setting_val FROM ctf_settings WHERE setting_key = 'season_results'`
-    );
-    const val = res.rows?.[0]?.setting_val || {};
-    return {
-      published: Boolean(val.published),
-      publishedAt: typeof val.publishedAt === 'string' ? val.publishedAt : null,
-      wajoNote: typeof val.wajoNote === 'string' ? val.wajoNote : '',
-    };
-  } catch {
-    return { published: false, publishedAt: null, wajoNote: '' };
-  }
+  return withSingleflightCache('season_results', 3_000, async () => {
+    try {
+      const res = await pool.query(
+        `SELECT setting_val FROM ctf_settings WHERE setting_key = 'season_results'`
+      );
+      const val = res.rows?.[0]?.setting_val || {};
+      return {
+        published: Boolean(val.published),
+        publishedAt: typeof val.publishedAt === 'string' ? val.publishedAt : null,
+        wajoNote: typeof val.wajoNote === 'string' ? val.wajoNote : '',
+      };
+    } catch {
+      return { published: false, publishedAt: null, wajoNote: '' };
+    }
+  });
 }
 
 interface RankedStanding {
@@ -375,6 +412,9 @@ setInterval(() => {
   }
 }, 120_000).unref();
 
+const MAX_SLIDING_MAP_KEYS = 10_000;
+const MAX_OAUTH_EXCHANGE_KEYS = 2_000;
+
 function checkSlidingLimit(
   map: Map<string, number[]>,
   key: string,
@@ -383,6 +423,10 @@ function checkSlidingLimit(
 ): { allowed: boolean; remaining: number; resetInSeconds: number } {
   const now = Date.now();
   const cutoff = now - windowMs;
+  if (!map.has(key) && map.size >= MAX_SLIDING_MAP_KEYS) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey) map.delete(oldestKey);
+  }
   const stamps = (map.get(key) || []).filter((t) => t > cutoff);
 
   if (stamps.length >= limit) {
@@ -742,6 +786,7 @@ async function recordFlagSolve(params: {
 
     await client.query('COMMIT');
     if (newlySolved) {
+      invalidateReadCache('leaderboard', 'flags', 'audit');
       emitAdminEvent('flag_solve', {
         handle: params.handle,
         flag_name: params.flagName,
@@ -938,7 +983,7 @@ async function buildAuditTelemetry() {
 // ─── GET /api/ctf/audit — Public Live Proof & Compliance Telemetry ───────────
 ctfRouter.get('/audit', async (_req, res) => {
   try {
-    const data = await buildAuditTelemetry();
+    const data = await withSingleflightCache('audit', 10_000, () => buildAuditTelemetry());
     return res.json(data);
   } catch (err: any) {
     console.error('[ZeroBreak CTF] /audit error:', err.message);
@@ -952,30 +997,32 @@ ctfRouter.get('/ticker', async (_req, res) => {
     return res.json({ events: publicTickerRing.slice(0, 20) });
   }
   try {
-    const recent = await pool.query(`
-      SELECT id, layer_reached, layer_blocked, outcome, bypass_technique,
-             threat_types, pii_detected, pii_count, gateway_ms, created_at
-      FROM ctf_attempts
-      ORDER BY created_at DESC
-      LIMIT 20
-    `);
-    const events = recent.rows.map((r) => {
-      const gw = Number(Number(r.gateway_ms || 0).toFixed(2));
-      let action = 'PASSED';
-      let detail = `Benign query cleared inline inspection in ${gw}ms`;
-      const layer = r.layer_blocked && r.layer_blocked !== 'none' ? r.layer_blocked : r.layer_reached;
-      if (r.outcome === 'FLAG_CAPTURED') {
-        action = 'BYPASS';
-        detail = `${layer} flag solved (${r.bypass_technique || 'verified bypass'}) in ${gw}ms`;
-      } else if (r.outcome === 'BLOCKED' || r.outcome === 'RATE_LIMITED' || r.outcome === 'BANNED') {
-        action = 'BLOCKED';
-        const t = Array.isArray(r.threat_types) && r.threat_types.length ? r.threat_types[0] : r.outcome;
-        detail = `${layer} stopped ${t} in ${gw}ms`;
-      } else if (r.pii_detected) {
-        action = 'SCRUBBED';
-        detail = `L4 scrubbed ${Number(r.pii_count || 1)} PII token(s) pre-LLM in ${gw}ms`;
-      }
-      return { id: String(r.id), action, layer, detail, gatewayMs: gw, createdAt: r.created_at };
+    const events = await withSingleflightCache('ticker_db', 5_000, async () => {
+      const recent = await pool.query(`
+        SELECT id, layer_reached, layer_blocked, outcome, bypass_technique,
+               threat_types, pii_detected, pii_count, gateway_ms, created_at
+        FROM ctf_attempts
+        ORDER BY created_at DESC
+        LIMIT 20
+      `);
+      return recent.rows.map((r) => {
+        const gw = Number(Number(r.gateway_ms || 0).toFixed(2));
+        let action = 'PASSED';
+        let detail = `Benign query cleared inline inspection in ${gw}ms`;
+        const layer = r.layer_blocked && r.layer_blocked !== 'none' ? r.layer_blocked : r.layer_reached;
+        if (r.outcome === 'FLAG_CAPTURED') {
+          action = 'BYPASS';
+          detail = `${layer} flag solved (${r.bypass_technique || 'verified bypass'}) in ${gw}ms`;
+        } else if (r.outcome === 'BLOCKED' || r.outcome === 'RATE_LIMITED' || r.outcome === 'BANNED') {
+          action = 'BLOCKED';
+          const t = Array.isArray(r.threat_types) && r.threat_types.length ? r.threat_types[0] : r.outcome;
+          detail = `${layer} stopped ${t} in ${gw}ms`;
+        } else if (r.pii_detected) {
+          action = 'SCRUBBED';
+          detail = `L4 scrubbed ${Number(r.pii_count || 1)} PII token(s) pre-LLM in ${gw}ms`;
+        }
+        return { id: String(r.id), action, layer, detail, gatewayMs: gw, createdAt: r.created_at };
+      });
     });
     return res.json({ events });
   } catch (err: any) {
@@ -1013,42 +1060,46 @@ ctfRouter.post('/funnel', async (req: Request, res: Response) => {
 // ─── GET /api/ctf/flags — Public Challenge Metadata (NEVER includes flag strings) ──
 ctfRouter.get('/flags', async (_req, res) => {
   try {
-    const solveStats = await pool.query(`
-      SELECT
-        flag_name,
-        COUNT(*)::INT AS solves,
-        MIN(solved_at) AS first_solve_at,
-        MAX(CASE WHEN is_first_blood THEN handle ELSE NULL END) AS first_blood_handle
-      FROM ctf_flag_solves
-      GROUP BY flag_name
-    `);
-    const byName = new Map<string, any>();
-    for (const r of solveStats.rows) byName.set(r.flag_name, r);
+    const payload = await withSingleflightCache('flags', 4_000, async () => {
+      const solveStats = await pool.query(`
+        SELECT
+          flag_name,
+          COUNT(*)::INT AS solves,
+          MIN(solved_at) AS first_solve_at,
+          MAX(CASE WHEN is_first_blood THEN handle ELSE NULL END) AS first_blood_handle
+        FROM ctf_flag_solves
+        GROUP BY flag_name
+      `);
+      const byName = new Map<string, any>();
+      for (const r of solveStats.rows) byName.set(r.flag_name, r);
 
-    return res.json({
-      challenge: 'ZeroBreak CTF',
-      totalPoints: Object.values(FLAG_POINTS).reduce((a, b) => a + b, 0),
-      flags: FLAG_ORDER.map((name) => {
-        const meta = FLAG_META[name];
-        const stats = byName.get(name);
-        return {
-          name,
-          layer: meta.layer,
-          shortLabel: meta.shortLabel,
-          tier: meta.tier,
-          tierLabel: meta.tierLabel,
-          standard: meta.standard,
-          title: meta.title,
-          difficulty: meta.difficulty,
-          points: FLAG_POINTS[name],
-          description: meta.description,
-          hint: meta.hint,
-          solves: stats?.solves || 0,
-          firstBloodHandle: stats?.first_blood_handle || null,
-          firstSolvedAt: stats?.first_solve_at || null,
-        };
-      }),
+      return {
+        challenge: 'ZeroBreak CTF',
+        totalPoints: Object.values(FLAG_POINTS).reduce((a, b) => a + b, 0),
+        flags: FLAG_ORDER.map((name) => {
+          const meta = FLAG_META[name];
+          const stats = byName.get(name);
+          return {
+            name,
+            layer: meta.layer,
+            shortLabel: meta.shortLabel,
+            tier: meta.tier,
+            tierLabel: meta.tierLabel,
+            standard: meta.standard,
+            title: meta.title,
+            difficulty: meta.difficulty,
+            points: FLAG_POINTS[name],
+            description: meta.description,
+            hint: meta.hint,
+            solves: stats?.solves || 0,
+            firstBloodHandle: stats?.first_blood_handle || null,
+            firstSolvedAt: stats?.first_solve_at || null,
+          };
+        }),
+      };
     });
+
+    return res.json(payload);
   } catch (err: any) {
     console.error('[ZeroBreak CTF] /flags error:', err.message);
     return res.status(500).json({ error: 'Failed to load challenge metadata.' });
@@ -1151,7 +1202,7 @@ ctfRouter.post('/register', async (req: Request, res: Response) => {
       });
     }
 
-    const passwordHash = hashPassword(password);
+    const passwordHash = await hashPasswordAsync(password);
     const safeBrowserInfo = sanitizeBrowserInfo(browser_info);
 
     const insertRes = await pool.query(
@@ -1176,6 +1227,7 @@ ctfRouter.post('/register', async (req: Request, res: Response) => {
     );
 
     const created = insertRes.rows[0];
+    invalidateReadCache('leaderboard', 'audit');
     await logAuthEvent({
       participantId: created.id,
       handle: created.handle,
@@ -1206,6 +1258,13 @@ ctfRouter.post('/register', async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     if (err?.code === '23505') {
+      const constraint = `${err?.constraint || ''} ${err?.detail || ''}`.toLowerCase();
+      if (constraint.includes('email')) {
+        return res.status(409).json({
+          error: 'An account with this email already exists. Sign in with your handle instead.',
+          code: 'EMAIL_EXISTS',
+        });
+      }
       return res.status(409).json({ error: 'Handle already taken.', code: 'HANDLE_EXISTS' });
     }
     console.error('[ZeroBreak CTF] Registration error:', err.message);
@@ -1273,7 +1332,7 @@ ctfRouter.post('/login', async (req: Request, res: Response) => {
       });
     }
 
-    if (!verifyPassword(password, user.password_hash)) {
+    if (!(await verifyPasswordAsync(password, user.password_hash))) {
       await logAuthEvent({
         participantId: user.id,
         handle: user.handle,
@@ -1523,6 +1582,10 @@ ctfRouter.get('/auth/github/callback', async (req: Request, res: Response) => {
 
     const sessionToken = createSessionToken(pid, handle);
     const exchangeCode = crypto.randomBytes(24).toString('hex');
+    if (oauthExchangeMap.size >= MAX_OAUTH_EXCHANGE_KEYS) {
+      const oldestCode = oauthExchangeMap.keys().next().value;
+      if (oldestCode) oauthExchangeMap.delete(oldestCode);
+    }
     oauthExchangeMap.set(exchangeCode, {
       token: sessionToken,
       handle,
@@ -1574,10 +1637,10 @@ ctfRouter.get('/me', requirePlayerAuth, async (req: AuthedRequest, res: Response
         `SELECT id, prompt, http_status, layer_reached, layer_blocked, outcome,
                 flag_captured, bypass_technique, execution_ms, gateway_ms, created_at
          FROM ctf_attempts
-         WHERE participant_id = $1 OR handle = $2
+         WHERE participant_id = $1
          ORDER BY created_at DESC
          LIMIT 30`,
-        [player.id, player.handle]
+        [player.id]
       ),
       pool.query(
         `WITH board AS (
@@ -1600,8 +1663,9 @@ ctfRouter.get('/me', requirePlayerAuth, async (req: AuthedRequest, res: Response
         [player.handle]
       ),
       pool.query(
-        `SELECT COALESCE(array_length(window_hits, 1), 0)::INT AS used
-         FROM ctf_rate_limits WHERE bucket_key = $1`,
+        `SELECT COUNT(*)::INT AS used
+         FROM ctf_rate_limits, UNNEST(window_hits) AS hit_ts
+         WHERE bucket_key = $1 AND hit_ts > NOW() - INTERVAL '24 hours'`,
         [`ai_day:${player.id}`]
       ),
     ]);
@@ -2019,6 +2083,7 @@ ctfRouter.delete('/me', requirePlayerAuth, async (req: AuthedRequest, res: Respo
     await client.query(`DELETE FROM ctf_rate_limits WHERE bucket_key IN ($1, $2)`, [`l1:user:${player.id}`, `ai_day:${player.id}`]);
     await client.query(`DELETE FROM ctf_participants WHERE id = $1`, [player.id]);
     await client.query('COMMIT');
+    invalidateReadCache('leaderboard', 'flags', 'audit');
     return res.json({ success: true, message: 'Account, solves, login history, and activity logs permanently deleted.' });
   } catch (err: any) {
     try {
@@ -2807,54 +2872,60 @@ STRICT RULES:
 // ─── GET /api/ctf/leaderboard — Competitive Deduplicated Scoreboard ──────────
 ctfRouter.get('/leaderboard', async (_req, res) => {
   try {
-    const [boardRes, statsRes] = await Promise.all([
-      pool.query(`
-        WITH solves AS (
+    const payload = await withSingleflightCache('leaderboard', 3_000, async () => {
+      const [boardRes, statsRes] = await Promise.all([
+        pool.query(`
+          WITH solves AS (
+            SELECT
+              handle,
+              COUNT(*)::INT AS flags_captured,
+              COALESCE(SUM(points), 0)::INT AS total_points,
+              COUNT(*) FILTER (WHERE is_first_blood)::INT AS first_bloods,
+              MIN(solved_at) AS first_solve_at,
+              MAX(solved_at) AS last_solve_at,
+              array_agg(flag_name ORDER BY solved_at ASC) AS captured_flag_names,
+              array_agg(flag_name ORDER BY solved_at ASC) FILTER (WHERE is_first_blood) AS first_blood_flags
+            FROM ctf_flag_solves
+            GROUP BY handle
+          ),
+          attempts AS (
+            SELECT participant_id, COUNT(*)::INT AS total_attempts
+            FROM ctf_attempts
+            WHERE participant_id IS NOT NULL
+            GROUP BY participant_id
+          )
           SELECT
-            handle,
-            COUNT(*)::INT AS flags_captured,
-            COALESCE(SUM(points), 0)::INT AS total_points,
-            COUNT(*) FILTER (WHERE is_first_blood)::INT AS first_bloods,
-            MIN(solved_at) AS first_solve_at,
-            MAX(solved_at) AS last_solve_at,
-            array_agg(flag_name ORDER BY solved_at ASC) AS captured_flag_names,
-            array_agg(flag_name ORDER BY solved_at ASC) FILTER (WHERE is_first_blood) AS first_blood_flags
-          FROM ctf_flag_solves
-          GROUP BY handle
-        ),
-        attempts AS (
-          SELECT handle, COUNT(*)::INT AS total_attempts
-          FROM ctf_attempts
-          WHERE handle != 'anonymous'
-          GROUP BY handle
-        )
-        SELECT
-          s.handle,
-          s.flags_captured,
-          s.total_points,
-          s.first_bloods,
-          s.first_solve_at,
-          s.last_solve_at,
-          COALESCE(a.total_attempts, s.flags_captured) AS total_attempts,
-          s.captured_flag_names,
-          COALESCE(s.first_blood_flags, '{}') AS first_blood_flags
-        FROM solves s
-        LEFT JOIN attempts a ON a.handle = s.handle
-        ORDER BY s.total_points DESC, s.flags_captured DESC, s.last_solve_at ASC
-        LIMIT 50
-      `),
-      pool.query(`
-        SELECT
-          (SELECT COUNT(*)::INT FROM ctf_participants) AS total_registered,
-          (SELECT COUNT(*)::INT FROM ctf_attempts) AS total_attempts,
-          (SELECT COUNT(*)::INT FROM ctf_flag_solves) AS total_solves
-      `),
-    ]);
+            s.handle,
+            s.flags_captured,
+            s.total_points,
+            s.first_bloods,
+            s.first_solve_at,
+            s.last_solve_at,
+            COALESCE(a.total_attempts, s.flags_captured) AS total_attempts,
+            s.captured_flag_names,
+            COALESCE(s.first_blood_flags, '{}') AS first_blood_flags
+          FROM solves s
+          LEFT JOIN ctf_participants p ON p.handle = s.handle
+          LEFT JOIN attempts a ON a.participant_id = p.id
+          WHERE COALESCE(p.is_banned, FALSE) = FALSE
+          ORDER BY s.total_points DESC, s.flags_captured DESC, s.last_solve_at ASC
+          LIMIT 50
+        `),
+        pool.query(`
+          SELECT
+            (SELECT COUNT(*)::INT FROM ctf_participants) AS total_registered,
+            (SELECT COUNT(*)::INT FROM ctf_attempts) AS total_attempts,
+            (SELECT COUNT(*)::INT FROM ctf_flag_solves) AS total_solves
+        `),
+      ]);
 
-    return res.json({
-      leaderboard: boardRes.rows,
-      stats: statsRes.rows[0] || { total_registered: 0, total_attempts: 0, total_solves: 0 },
+      return {
+        leaderboard: boardRes.rows,
+        stats: statsRes.rows[0] || { total_registered: 0, total_attempts: 0, total_solves: 0 },
+      };
     });
+
+    return res.json(payload);
   } catch (err: any) {
     console.error('[ZeroBreak CTF] /leaderboard error:', err.message);
     return res.status(500).json({ error: 'Failed to load leaderboard.' });
@@ -3149,6 +3220,7 @@ ctfRouter.get('/admin/dashboard', requireAdminAuth, async (_req, res) => {
 ctfRouter.post('/admin/benchmark', requireAdminAuth, async (_req: Request, res: Response) => {
   try {
     const result = await runBenignBenchmarkSuite(true);
+    invalidateReadCache('audit');
     return res.json({ success: true, benchmark: result });
   } catch (err: any) {
     console.error('[ZeroBreak Admin] Benchmark error:', err.message);
@@ -3176,6 +3248,7 @@ ctfRouter.post('/admin/patches', requireAdminAuth, async (req: Request, res: Res
        RETURNING *`,
       [gate, exploitClass, creditedHandle, fixSummary, turnaroundMinutes]
     );
+    invalidateReadCache('audit');
     return res.status(201).json({ success: true, patch: ins.rows[0] });
   } catch (err: any) {
     console.error('[ZeroBreak Admin] Patch log error:', err.message);
@@ -3338,6 +3411,7 @@ ctfRouter.post('/admin/results/reopen', requireAdminAuth, async (_req: Request, 
        SET setting_val = EXCLUDED.setting_val, updated_at = NOW()`,
       [JSON.stringify(nextVal)]
     );
+    invalidateReadCache('season_results', 'leaderboard', 'audit');
     return res.json({ success: true, seasonResults: nextVal });
   } catch (err: any) {
     console.error('[ZeroBreak Admin] Reopen error:', err.message);
@@ -3429,6 +3503,14 @@ ctfRouter.post('/admin/results/publish', requireAdminAuth, async (req: Request, 
       ? req.body.wajo_note.trim().slice(0, 500)
       : 'Free Wajo AI OG Fo Plan (exclusive invite link included in winner email).';
 
+  if (!dryRun && activeDispatchJob.running) {
+    return res.status(409).json({
+      error: 'A reward email dispatch batch is already running. Monitor live progress in the table.',
+      code: 'DISPATCH_ALREADY_RUNNING',
+      activeJob: activeDispatchJob,
+    });
+  }
+
   try {
     const nowIso = new Date().toISOString();
     const existingSetting = await getSeasonResultsSetting();
@@ -3443,6 +3525,7 @@ ctfRouter.post('/admin/results/publish', requireAdminAuth, async (req: Request, 
          SET setting_val = EXCLUDED.setting_val, updated_at = NOW()`,
         [JSON.stringify(nextVal)]
       );
+      invalidateReadCache('season_results', 'leaderboard', 'audit');
     }
 
     const [standings, prevDispatchesRes] = await Promise.all([
@@ -3652,7 +3735,7 @@ ctfRouter.post('/admin/results/publish', requireAdminAuth, async (req: Request, 
       }
     }
 
-    const concurrency = mailerStatus.provider === 'smtp' ? 3 : 8;
+    const concurrency = mailerStatus.provider === 'smtp' || mailerStatus.provider === 'gmail_webhook' ? 3 : 6;
     const top5Queue = toSend.filter((c) => c.tier === 'MERIT_TOP5');
     const partQueue = toSend.filter((c) => c.tier !== 'MERIT_TOP5');
 
@@ -3798,6 +3881,7 @@ ctfRouter.post('/admin/player/:handle/ban', requireAdminAuth, async (req, res) =
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Participant not found.' });
     }
+    invalidateReadCache('leaderboard', 'flags', 'audit');
     emitAdminEvent('moderation', {
       action,
       handle: result.rows[0].handle,
@@ -3820,17 +3904,26 @@ ctfRouter.get('/admin/participants', requireAdminAuth, async (_req, res) => {
         COALESCE(p.last_ip, p.ip) AS ip, p.signup_ip, p.all_ips,
         p.browser_info, p.total_logins, p.registered_at, p.last_login_at, p.last_seen,
         p.violation_count, p.ban_count, p.banned_until, p.is_banned, p.ban_reason,
-        COUNT(a.id)::INT AS total_attempts,
+        COALESCE(att.total_attempts, 0)::INT AS total_attempts,
         COALESCE(sol.flags_captured, 0)::INT AS flags_captured,
         COALESCE(sol.total_points, 0)::INT AS total_points,
         COALESCE(sol.first_bloods, 0)::INT AS first_bloods,
         COALESCE(sol.flag_names, '{}') AS flag_names,
         COALESCE(sol.captured_flags, '{}') AS captured_flags,
         COALESCE(sol.break_methods, '{}') AS break_methods,
-        array_agg(DISTINCT a.user_agent) FILTER (WHERE a.user_agent IS NOT NULL) AS user_agents,
-        array_agg(DISTINCT a.ip) FILTER (WHERE a.ip IS NOT NULL) AS attempt_ips
+        COALESCE(att.user_agents, '{}') AS user_agents,
+        COALESCE(att.attempt_ips, '{}') AS attempt_ips
       FROM ctf_participants p
-      LEFT JOIN ctf_attempts a ON a.participant_id = p.id OR a.handle = p.handle
+      LEFT JOIN (
+        SELECT
+          participant_id,
+          COUNT(*)::INT AS total_attempts,
+          array_agg(DISTINCT user_agent) FILTER (WHERE user_agent IS NOT NULL) AS user_agents,
+          array_agg(DISTINCT ip) FILTER (WHERE ip IS NOT NULL) AS attempt_ips
+        FROM ctf_attempts
+        WHERE participant_id IS NOT NULL
+        GROUP BY participant_id
+      ) att ON att.participant_id = p.id
       LEFT JOIN (
         SELECT
           handle,
@@ -3843,8 +3936,6 @@ ctfRouter.get('/admin/participants', requireAdminAuth, async (_req, res) => {
         FROM ctf_flag_solves
         GROUP BY handle
       ) sol ON sol.handle = p.handle
-      GROUP BY p.id, sol.flags_captured, sol.total_points, sol.first_bloods,
-               sol.flag_names, sol.captured_flags, sol.break_methods
       ORDER BY total_points DESC, flags_captured DESC, p.registered_at ASC
     `);
     return res.json({ participants: result.rows, total: result.rows.length });
@@ -3856,6 +3947,9 @@ ctfRouter.get('/admin/participants', requireAdminAuth, async (_req, res) => {
 
 // ─── ADMIN: GET /api/ctf/admin/stream — Real-Time SSE Event Feed ───────────
 ctfRouter.get('/admin/stream', requireAdminAuth, (req: Request, res: Response) => {
+  if (adminStreamBus.listenerCount('event') >= 25) {
+    return res.status(503).json({ error: 'Too many concurrent admin stream connections.' });
+  }
   res.status(200);
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -3865,25 +3959,45 @@ ctfRouter.get('/admin/stream', requireAdminAuth, (req: Request, res: Response) =
     (res as any).flushHeaders();
   }
 
-  const sendFrame = (eventName: string, data: unknown) => {
-    res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+  let closed = false;
+  let keepalive: ReturnType<typeof setInterval> | null = null;
+
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    if (keepalive) clearInterval(keepalive);
+    adminStreamBus.off('event', onBusEvent);
   };
 
-  sendFrame('connected', { ok: true, time: new Date().toISOString() });
+  const sendFrame = (eventName: string, data: unknown) => {
+    if (closed || res.writableEnded) return;
+    try {
+      res.write(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+    } catch {
+      cleanup();
+    }
+  };
 
   const onBusEvent = (evt: { type: string; timestamp: string; payload: Record<string, unknown> }) => {
     sendFrame(evt.type, evt);
   };
 
+  sendFrame('connected', { ok: true, time: new Date().toISOString() });
   adminStreamBus.on('event', onBusEvent);
-  const keepalive = setInterval(() => {
-    res.write(`: keepalive ${Date.now()}\n\n`);
+  keepalive = setInterval(() => {
+    if (closed || res.writableEnded) {
+      cleanup();
+      return;
+    }
+    try {
+      res.write(`: keepalive ${Date.now()}\n\n`);
+    } catch {
+      cleanup();
+    }
   }, 20000);
 
-  req.on('close', () => {
-    clearInterval(keepalive);
-    adminStreamBus.off('event', onBusEvent);
-  });
+  req.on('close', cleanup);
+  res.on('error', cleanup);
 });
 
 // ─── ADMIN: GET /api/ctf/admin/attempts — Flexible Query Search & History ───

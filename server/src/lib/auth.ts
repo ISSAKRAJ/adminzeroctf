@@ -117,7 +117,7 @@ export function verifyOAuthStateToken(token: string | undefined): boolean {
 }
 
 /**
- * Hashes a user password with scrypt and a random 16-byte salt.
+ * Hashes a user password synchronously with scrypt (for tests/CLI setup).
  */
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -126,7 +126,18 @@ export function hashPassword(password: string): string {
 }
 
 /**
- * Verifies a plaintext password against a stored `salt:hash` scrypt digest.
+ * Non-blocking async scrypt password hash on Node's libuv threadpool for HTTP signup concurrency.
+ */
+export async function hashPasswordAsync(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = await new Promise<Buffer>((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, key) => (err ? reject(err) : resolve(key)));
+  });
+  return `${salt}:${derived.toString('hex')}`;
+}
+
+/**
+ * Verifies a plaintext password synchronously against a stored `salt:hash` scrypt digest.
  */
 export function verifyPassword(password: string, storedHash: string): boolean {
   if (!password || !storedHash || !storedHash.includes(':')) return false;
@@ -134,6 +145,22 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   if (!salt || !expectedHex) return false;
 
   const derived = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(expectedHex, 'hex');
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+/**
+ * Non-blocking async scrypt password verifier on Node's libuv threadpool for HTTP login concurrency.
+ */
+export async function verifyPasswordAsync(password: string, storedHash: string): Promise<boolean> {
+  if (!password || !storedHash || !storedHash.includes(':')) return false;
+  const [salt, expectedHex] = storedHash.split(':');
+  if (!salt || !expectedHex) return false;
+
+  const derived = await new Promise<Buffer>((resolve, reject) => {
+    crypto.scrypt(password, salt, 64, (err, key) => (err ? reject(err) : resolve(key)));
+  });
   const expected = Buffer.from(expectedHex, 'hex');
   if (derived.length !== expected.length) return false;
   return crypto.timingSafeEqual(derived, expected);

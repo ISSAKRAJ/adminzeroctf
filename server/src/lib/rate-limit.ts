@@ -7,6 +7,19 @@ export interface PersistentRateResult {
   count: number;
 }
 
+let lastPruneMs = 0;
+
+function maybePruneExpiredBuckets(): void {
+  const now = Date.now();
+  if (now - lastPruneMs < 15 * 60_000) return;
+  lastPruneMs = now;
+  pool
+    .query(`DELETE FROM ctf_rate_limits WHERE updated_at < NOW() - INTERVAL '48 hours'`)
+    .catch(() => {
+      // ignore non-critical cleanup errors
+    });
+}
+
 /**
  * Atomic PostgreSQL-backed sliding-window rate limiter using `ctf_rate_limits`
  * so Render restarts/redeploys never wipe active L1 or daily AI quota counters.
@@ -16,6 +29,7 @@ export async function checkPersistentRateLimit(
   limit: number,
   windowMs: number
 ): Promise<PersistentRateResult> {
+  maybePruneExpiredBuckets();
   const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
   const client = await pool.connect();
 

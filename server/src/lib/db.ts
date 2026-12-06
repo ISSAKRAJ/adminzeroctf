@@ -10,18 +10,30 @@ const useInsecureSsl = process.env.DB_ALLOW_SELF_SIGNED === 'true';
 export const pool = new pg.Pool({
   connectionString: process.env.NEON_DATABASE_URL,
   ssl: useInsecureSsl ? { rejectUnauthorized: false } : { rejectUnauthorized: true },
-  max: 15,
+  max: 20,
   idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 8_000,
+});
+
+pool.on('error', (err) => {
+  console.error('[ZeroBreak DB] Idle pool client error:', err.message);
 });
 
 const readOnlyPool = process.env.NEON_READONLY_DATABASE_URL
   ? new pg.Pool({
       connectionString: process.env.NEON_READONLY_DATABASE_URL,
       ssl: useInsecureSsl ? { rejectUnauthorized: false } : { rejectUnauthorized: true },
-      max: 10,
+      max: 8,
       idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 8_000,
     })
   : pool;
+
+if (readOnlyPool !== pool) {
+  readOnlyPool.on('error', (err) => {
+    console.error('[ZeroBreak ReadOnly DB] Idle pool client error:', err.message);
+  });
+}
 
 /**
  * Executes an AST-validated query inside an explicit PostgreSQL READ ONLY
@@ -107,6 +119,8 @@ export async function ensureSchema(): Promise<void> {
     ALTER TABLE ctf_participants ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ DEFAULT NOW();
 
     CREATE INDEX IF NOT EXISTS idx_ctf_part_handle ON ctf_participants(handle);
+    CREATE INDEX IF NOT EXISTS idx_ctf_part_handle_lower ON ctf_participants(LOWER(handle));
+    CREATE INDEX IF NOT EXISTS idx_ctf_part_email_lower ON ctf_participants(LOWER(email)) WHERE email IS NOT NULL AND email <> '';
     CREATE INDEX IF NOT EXISTS idx_ctf_part_banned ON ctf_participants(is_banned);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_ctf_part_github ON ctf_participants(github_id) WHERE github_id IS NOT NULL;
 
@@ -161,6 +175,7 @@ export async function ensureSchema(): Promise<void> {
     ALTER TABLE ctf_attempts ADD COLUMN IF NOT EXISTS gate_trace JSONB DEFAULT '[]';
 
     CREATE INDEX IF NOT EXISTS idx_ctf_part_id ON ctf_attempts(participant_id);
+    CREATE INDEX IF NOT EXISTS idx_ctf_att_pid_created ON ctf_attempts(participant_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_ctf_handle  ON ctf_attempts(handle);
     CREATE INDEX IF NOT EXISTS idx_ctf_flag    ON ctf_attempts(flag_captured);
     CREATE INDEX IF NOT EXISTS idx_ctf_ip      ON ctf_attempts(ip);
@@ -184,6 +199,7 @@ export async function ensureSchema(): Promise<void> {
       UNIQUE (handle, flag_name)
     );
 
+    CREATE INDEX IF NOT EXISTS idx_ctf_solves_pid    ON ctf_flag_solves(participant_id);
     CREATE INDEX IF NOT EXISTS idx_ctf_solves_handle ON ctf_flag_solves(handle);
     CREATE INDEX IF NOT EXISTS idx_ctf_solves_flag   ON ctf_flag_solves(flag_name);
 
@@ -206,6 +222,7 @@ export async function ensureSchema(): Promise<void> {
       window_hits  TIMESTAMPTZ[] DEFAULT '{}',
       updated_at   TIMESTAMPTZ DEFAULT NOW()
     );
+    CREATE INDEX IF NOT EXISTS idx_ctf_rate_updated ON ctf_rate_limits(updated_at);
 
     CREATE TABLE IF NOT EXISTS ctf_benchmarks (
       id              SERIAL PRIMARY KEY,
