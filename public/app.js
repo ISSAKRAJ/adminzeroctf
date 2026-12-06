@@ -1876,21 +1876,21 @@ async function loadAuditData() {
     setTxt('audit-block-rate', `${att.adversarialBlockRatePct ?? 100}%`);
     setTxt(
       'audit-block-sub',
-      `${att.adversarialBlocked ?? 0} / ${att.adversarialTotal ?? 0} adversarial inputs caught (${att.total ?? 0} total live probes)`
+      `${att.adversarialBlocked ?? 0} / ${att.adversarialTotal ?? 0} malicious prompts stopped (${att.total ?? 0} total attempts)`
     );
 
     if (bench.totalQueries) {
       setTxt('audit-fpr', `${bench.fprPercent ?? 0}%`);
       setTxt(
         'audit-fpr-sub',
-        `${bench.falsePositives ?? 0} false positives across ${bench.totalQueries} benign executive English-to-SQL queries`
+        `${bench.falsePositives ?? 0} wrong blocks across ${bench.totalQueries} normal business questions`
       );
       const benchBox = document.getElementById('audit-benchmark-box');
       if (benchBox) {
         benchBox.innerHTML = `
-          <div><strong>SUITE:</strong> ${escapeHTML(bench.suiteName || 'Executive English-to-SQL Baseline')}</div>
-          <div><strong>PASS RATE:</strong> ${bench.passedQueries}/${bench.totalQueries} benign queries cleared cleanly • <strong>FPR:</strong> ${bench.fprPercent}%</div>
-          <div><strong>BENCHMARK LATENCY:</strong> Avg ${bench.avgGatewayMs}ms • P95 ${bench.p95GatewayMs}ms (Gateway-Only)</div>
+          <div><strong>TEST PACK:</strong> ${bench.totalQueries} normal business questions</div>
+          <div><strong>PASS RATE:</strong> ${bench.passedQueries}/${bench.totalQueries} normal questions passed cleanly (${bench.fprPercent}% false blocks)</div>
+          <div><strong>CHECK SPEED:</strong> Avg ${bench.avgGatewayMs}ms • 95% under ${bench.p95GatewayMs}ms (local firewall only)</div>
         `;
       }
     } else {
@@ -1900,13 +1900,13 @@ async function loadAuditData() {
     setTxt('audit-latency-p95', `${lat.gatewayP95Ms ?? 0} ms`);
     setTxt(
       'audit-latency-sub',
-      `P50: ${lat.gatewayP50Ms ?? 0}ms • P95: ${lat.gatewayP95Ms ?? 0}ms • P99: ${lat.gatewayP99Ms ?? 0}ms | Gemini LLM avg: ${lat.llmAvgMs ?? 0}ms`
+      `Typical: ${lat.gatewayP50Ms ?? 0}ms • 95% under: ${lat.gatewayP95Ms ?? 0}ms | AI wait avg: ${lat.llmAvgMs ?? 0}ms`
     );
 
     setTxt('audit-pii-scrubbed', String(pii.tokensScrubbedPreLlm ?? 0));
     setTxt(
       'audit-pii-sub',
-      `0 raw tokens leaked to LLM • ${pii.attemptsScrubbed ?? 0} payloads scrubbed pre-Gemini`
+      `0 raw IDs sent to AI • ${pii.attemptsScrubbed ?? 0} prompt(s) cleaned before Gemini`
     );
 
     setTxt('funnel-modal', String(funnel.modalOpens ?? 0));
@@ -1920,7 +1920,7 @@ async function loadAuditData() {
         .map(
           (s) => `
           <div class="standard-row">
-            <span>${escapeHTML(s.gate)} (${escapeHTML(s.tierLabel)})</span>
+            <span><strong>${escapeHTML(s.layer || 'GATE')}</strong> — ${escapeHTML(s.title || s.flagName)} (${Number(s.solves || 0)} solves)</span>
             <strong>${escapeHTML(s.standard)}</strong>
           </div>
         `
@@ -1939,8 +1939,8 @@ async function loadAuditData() {
                 (p) => `
               <div class="patch-card">
                 <div class="patch-top">
-                  <span>${escapeHTML(p.gate)} • CREDITED: @${escapeHTML(p.creditedHandle)}</span>
-                  <span>TURNAROUND: ${Number(p.turnaroundMinutes || 0)} MIN</span>
+                  <span>${escapeHTML(p.gate)} • BY: @${escapeHTML(p.creditedHandle)}</span>
+                  <span>FIXED IN ${Number(p.turnaroundMinutes || 0)} MIN</span>
                 </div>
                 <div class="patch-title">${escapeHTML(p.exploitClass)}</div>
                 <div class="patch-summary">${escapeHTML(p.fixSummary)}</div>

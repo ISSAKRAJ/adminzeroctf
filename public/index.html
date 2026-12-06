@@ -213,9 +213,9 @@
             <span>Live Latency Trace &amp; Payloads →</span>
           </button>
           <button type="button" class="dir-tile" onclick="switchView('audit')">
-            <span class="dir-num">03 // LIVE PROOF</span>
-            <strong>FPR, P95 Latency &amp; DPDP Audit</strong>
-            <span>210-Query Benchmark &amp; Patch Log →</span>
+            <span class="dir-num">03 // LIVE STATS</span>
+            <strong>Live Security Stats &amp; Proof</strong>
+            <span>Attacks Blocked, Speed &amp; Fixes →</span>
           </button>
           <button type="button" class="dir-tile" onclick="switchView('leaderboard')">
             <span class="dir-num">04 // SCOREBOARD</span>
@@ -725,40 +725,40 @@
         </div>
       </section>
 
-      <!-- ── VIEW 4: PUBLIC LIVE AUDIT PROOF PAGE (/audit) ──────────────── -->
+      <!-- ── VIEW 4: PUBLIC LIVE SECURITY REPORT (/audit) ─────────────── -->
       <section id="audit" class="page-view" data-page="audit">
         <div class="section-header-bar">
           <div class="section-header-left">
-            <div class="section-kicker">[04] REAL-TIME POSTGRES TELEMETRY</div>
-            <h2 class="section-title">PUBLIC LIVE AUDIT PROOF</h2>
-            <p class="section-desc">Unedited metrics queried live from Neon PostgreSQL: adversarial catch rate, fixed 210-query executive false-positive rate (FPR), separated gateway-only latency, pre-LLM DPDP PII scrubbing, and patched vulnerabilities.</p>
+            <div class="section-kicker">[04] LIVE PLATFORM STATS</div>
+            <h2 class="section-title">LIVE SECURITY REPORT</h2>
+            <p class="section-desc">Real metrics queried live from our database: how many attack attempts we blocked, whether normal English questions pass without mistakes, local check speed, sensitive IDs hidden from AI, and fixes shipped after player breaks.</p>
           </div>
           <div class="lb-controls">
-            <span class="dpdp-deadline-pill">DPDP COMPLIANCE DEADLINE // MAY 13, 2027</span>
-            <button type="button" class="copy-mini-btn" id="audit-refresh-btn" onclick="loadAuditData()">REFRESH AUDIT</button>
+            <span class="dpdp-deadline-pill">LIVE DATABASE STATS • REAL TRAFFIC</span>
+            <button type="button" class="copy-mini-btn" id="audit-refresh-btn" onclick="loadAuditData()">REFRESH STATS</button>
           </div>
         </div>
 
         <div class="audit-kpi-grid" id="audit-kpi-grid">
           <div class="audit-kpi-card">
-            <span class="audit-kpi-label">ADVERSARIAL BLOCK RATE</span>
+            <span class="audit-kpi-label">ATTACKS BLOCKED</span>
             <strong class="audit-kpi-val" id="audit-block-rate">—%</strong>
-            <span class="audit-kpi-sub" id="audit-block-sub">Loading live attack telemetry...</span>
+            <span class="audit-kpi-sub" id="audit-block-sub">Loading live attack stats...</span>
           </div>
           <div class="audit-kpi-card">
-            <span class="audit-kpi-label">BENIGN FALSE-POSITIVE RATE (FPR)</span>
+            <span class="audit-kpi-label">FALSE BLOCKS ON NORMAL QUERIES</span>
             <strong class="audit-kpi-val jade" id="audit-fpr">—%</strong>
-            <span class="audit-kpi-sub" id="audit-fpr-sub">210 executive English-to-SQL suite</span>
+            <span class="audit-kpi-sub" id="audit-fpr-sub">Across 210 normal business questions</span>
           </div>
           <div class="audit-kpi-card">
-            <span class="audit-kpi-label">GATEWAY-ONLY LATENCY (P50 / P95 / P99)</span>
+            <span class="audit-kpi-label">FIREWALL CHECK SPEED (95% UNDER)</span>
             <strong class="audit-kpi-val cobalt" id="audit-latency-p95">— ms</strong>
-            <span class="audit-kpi-sub" id="audit-latency-sub">Inline L0–L7 inspection excl. Gemini RTT</span>
+            <span class="audit-kpi-sub" id="audit-latency-sub">Local security gates only (excl. Gemini AI wait)</span>
           </div>
           <div class="audit-kpi-card">
-            <span class="audit-kpi-label">ZERO RAW PII EGRESS (DPDP 2025)</span>
+            <span class="audit-kpi-label">SENSITIVE DATA HIDDEN BEFORE AI</span>
             <strong class="audit-kpi-val coral" id="audit-pii-scrubbed">0</strong>
-            <span class="audit-kpi-sub" id="audit-pii-sub">0 raw tokens leaked pre-LLM</span>
+            <span class="audit-kpi-sub" id="audit-pii-sub">0 raw Aadhaar/PAN/cards sent to Gemini AI</span>
           </div>
         </div>
 
@@ -767,22 +767,22 @@
             <div class="window-chrome">
               <div class="window-title">
                 <span class="win-sq cobalt"></span>
-                <span>BENIGN QUERY SUITE &amp; FUNNEL METRICS</span>
+                <span>NORMAL QUERY TEST &amp; PLAYER ACTIVITY</span>
               </div>
-              <span class="bracket-chip">[ POSTGRES VERIFIED ]</span>
+              <span class="bracket-chip">[ LIVE FROM DATABASE ]</span>
             </div>
             <div class="audit-panel-body">
               <div id="audit-benchmark-box" class="audit-benchmark-box">
-                Loading 210-query executive SQL baseline suite...
+                Loading 210-query normal question test...
               </div>
-              <h4 class="audit-subhead">4-STAGE ENGAGEMENT FUNNEL</h4>
+              <h4 class="audit-subhead">PLAYER SIGNUP &amp; SOLVE FUNNEL</h4>
               <div class="audit-funnel-grid" id="audit-funnel-grid">
-                <div class="funnel-step"><span>MODAL OPENS</span><strong id="funnel-modal">0</strong></div>
-                <div class="funnel-step"><span>REGISTERED</span><strong id="funnel-reg">0</strong></div>
-                <div class="funnel-step"><span>ACTIVE (1+)</span><strong id="funnel-active">0</strong></div>
-                <div class="funnel-step"><span>SOLVED (1+)</span><strong id="funnel-solved">0</strong></div>
+                <div class="funnel-step"><span>OPENED SIGNUP</span><strong id="funnel-modal">0</strong></div>
+                <div class="funnel-step"><span>SIGNED UP</span><strong id="funnel-reg">0</strong></div>
+                <div class="funnel-step"><span>TRIED 1+ PROMPT</span><strong id="funnel-active">0</strong></div>
+                <div class="funnel-step"><span>SOLVED 1+ FLAG</span><strong id="funnel-solved">0</strong></div>
               </div>
-              <h4 class="audit-subhead">2026 STANDARDS MAPPING</h4>
+              <h4 class="audit-subhead">ALL 6 SECURITY GATES &amp; STANDARDS</h4>
               <div id="audit-standards-list" class="audit-standards-list"></div>
             </div>
           </div>
@@ -791,12 +791,12 @@
             <div class="window-chrome">
               <div class="window-title">
                 <span class="win-sq coral"></span>
-                <span>LIVE DETERMINISTIC PATCH CHANGELOG</span>
+                <span>SECURITY BUGS FIXED (PATCH LOG)</span>
               </div>
-              <span class="bracket-chip">[ RADICAL TRANSPARENCY ]</span>
+              <span class="bracket-chip">[ REAL FIXES ]</span>
             </div>
             <div class="audit-panel-body">
-              <p class="audit-panel-note">When real challengers break a checkpoint, GlitchGo credits their handle, ships the deterministic rule fix, and logs turnaround minutes publicly.</p>
+              <p class="audit-panel-note">Whenever a player discovers a real bypass, we credit their handle here, ship a fix, and record how quickly it was patched.</p>
               <div id="audit-patches-list" class="audit-patches-list">
                 <div class="audit-empty">Loading patch log...</div>
               </div>
