@@ -8,6 +8,18 @@
     {
       "source": "/audit",
       "destination": "/"
+    },
+    {
+      "source": "/guide",
+      "destination": "/"
+    },
+    {
+      "source": "/learn",
+      "destination": "/"
+    },
+    {
+      "source": "/architecture",
+      "destination": "/"
     }
   ],
   "redirects": [

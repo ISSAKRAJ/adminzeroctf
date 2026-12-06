@@ -40,7 +40,8 @@
           <a href="#challenges" class="nav-link" data-view="challenges" onclick="switchView('challenges'); return false;">LAYERS <span class="nav-count" id="nav-layer-count">0/6</span></a>
           <a href="#playground" class="nav-link" data-view="playground" onclick="switchView('playground'); return false;">WORKBENCH</a>
           <a href="#leaderboard" class="nav-link" data-view="leaderboard" onclick="switchView('leaderboard'); return false;">SCOREBOARD</a>
-          <a href="#audit" class="nav-link" data-view="audit" onclick="switchView('audit'); return false;">LIVE PROOF</a>
+          <a href="/audit" class="nav-link" data-view="audit" onclick="switchView('audit'); return false;">LIVE PROOF</a>
+          <a href="/guide" class="nav-link" data-view="guide" onclick="switchView('guide'); return false;">HOW IT WORKS</a>
           <a href="#rules" class="nav-link" data-view="rules" onclick="switchView('rules'); return false;">PROTOCOL</a>
         </div>
 
@@ -63,8 +64,9 @@
         <a href="#challenges" class="mobile-nav-link" onclick="switchView('challenges'); closeMobileNav(); return false;">01 // SECURITY LAYERS</a>
         <a href="#playground" class="mobile-nav-link" onclick="switchView('playground'); closeMobileNav(); return false;">02 // ATTACK WORKBENCH</a>
         <a href="#leaderboard" class="mobile-nav-link" onclick="switchView('leaderboard'); closeMobileNav(); return false;">03 // LIVE SCOREBOARD</a>
-        <a href="#audit" class="mobile-nav-link" onclick="switchView('audit'); closeMobileNav(); return false;">04 // LIVE AUDIT PROOF</a>
-        <a href="#rules" class="mobile-nav-link" onclick="switchView('rules'); closeMobileNav(); return false;">05 // PROTOCOL &amp; ARCHITECTURE</a>
+        <a href="/audit" class="mobile-nav-link" onclick="switchView('audit'); closeMobileNav(); return false;">04 // LIVE AUDIT PROOF</a>
+        <a href="/guide" class="mobile-nav-link" onclick="switchView('guide'); closeMobileNav(); return false;">05 // HOW ADMINZERO WORKS</a>
+        <a href="#rules" class="mobile-nav-link" onclick="switchView('rules'); closeMobileNav(); return false;">06 // PROTOCOL &amp; RULES</a>
       </div>
     </nav>
 
@@ -233,6 +235,7 @@
               Built by <a href="https://www.glitchgo.tech/" target="_blank" rel="noopener noreferrer" class="text-link">GlitchGo (glitchgo.tech)</a>, <strong>AdminZero</strong> is India’s DPDP compliance &amp; sub-4ms Cloud AI Privacy Gateway. It protects fintech, healthtech, and SaaS backends by scrubbing Aadhaar, PAN, cards, and sensitive records before LLMs see them—paired with prompt firewalls, SQL AST guards, and audit logs.
             </p>
             <p class="spot-note">ZeroBreak CTF puts that architecture under verifiable red-team fire—complete with public false-positive benchmarks and patch turnarounds.</p>
+            <button type="button" class="copy-mini-btn" style="margin-top:12px" onclick="switchView('guide')">HOW ADMINZERO WORKS (PLAIN GUIDE) →</button>
           </div>
 
           <div class="spotlight-card rewards-card">
@@ -255,7 +258,7 @@
             <div class="section-kicker">[01] TARGET ARCHITECTURE</div>
             <h2 class="section-title">THE SIX SECURITY LAYERS</h2>
             <p class="section-subtitle-badge">6 of AdminZero’s core production gates exposed in Season 01 (L0 → L1 → L3 → L4 → L7 → L10)</p>
-            <p class="section-desc">Each checkpoint protects PostgreSQL in sequence—mapped to <strong>OWASP LLM Top 10:2026</strong> and India’s <strong>DPDP Rules, 2025</strong>. Start with Tier 1 Probes, then breach Tier 2 True Bypasses silently.</p>
+            <p class="section-desc">Each checkpoint protects PostgreSQL in sequence—mapped to <strong>OWASP LLM Top 10:2026</strong> and India’s <strong>DPDP Rules, 2025</strong>. Start with Tier 1 Probes, then breach Tier 2 True Bypasses silently. <button type="button" class="copy-mini-btn" style="margin-left:6px;vertical-align:middle" onclick="switchView('guide')">HOW EACH LAYER WORKS →</button></p>
           </div>
 
           <div class="challenges-controls">
@@ -735,6 +738,7 @@
           </div>
           <div class="lb-controls">
             <span class="dpdp-deadline-pill">LIVE DATABASE STATS • REAL TRAFFIC</span>
+            <button type="button" class="copy-mini-btn" onclick="switchView('guide')">HOW LAYERS WORK →</button>
             <button type="button" class="copy-mini-btn" id="audit-refresh-btn" onclick="loadAuditData()">REFRESH STATS</button>
           </div>
         </div>
@@ -805,15 +809,221 @@
         </div>
       </section>
 
-      <!-- ── VIEW 5: PROTOCOL, PIPELINE & RULES PAGE ──────────────────── -->
+      <!-- ── VIEW 5: HOW ADMINZERO WORKS — ARCHITECTURE & DATA SECURITY GUIDE (/guide) ── -->
+      <section id="guide" class="page-view" data-page="guide">
+        <div class="section-header-bar">
+          <div class="section-header-left">
+            <div class="section-kicker">[05] PLAIN-ENGLISH ARCHITECTURE GUIDE</div>
+            <h2 class="section-title">HOW ADMINZERO PROTECTS DATA</h2>
+            <p class="section-desc">A clear, concise walkthrough of every security layer (L0–L10), why each gate exists, and how AdminZero keeps database credentials, user PII, and live SQL data safe.</p>
+          </div>
+          <div class="lb-controls">
+            <button type="button" class="copy-mini-btn" onclick="switchView('audit')">LIVE PROOF (/audit) →</button>
+            <button type="button" class="btn-primary" onclick="switchView('playground')">TRY IN WORKBENCH →</button>
+          </div>
+        </div>
+
+        <!-- Core Mental Model -->
+        <div class="guide-summary-grid">
+          <div class="guide-callout">
+            <div class="spot-kicker coral">THE PROBLEM // WHY NORMAL AI-TO-DB IS RISKY</div>
+            <h3>You Cannot Trust Prompts or AI Output Alone</h3>
+            <p>Connecting an AI assistant directly to a company database exposes two major risks: attackers can trick the AI with disguised instructions, and private details (Aadhaar, PAN, cards, emails, phones) can leak to external models or come back unmasked in query results.</p>
+          </div>
+          <div class="guide-callout">
+            <div class="spot-kicker">THE SOLUTION // ZERO-TRUST DETERMINISTIC GATEWAY</div>
+            <h3>Code &amp; Database Locks Guard Every Step</h3>
+            <p>AdminZero sits between users, Gemini AI, and PostgreSQL. Every checkpoint uses fast deterministic code—text normalization, scored pattern firewalls, PII masking, SQL compiler trees (AST), and read-only DB transactions—never relying on AI to police itself.</p>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Pipeline Strip -->
+        <div class="guide-flow-card">
+          <div class="window-chrome">
+            <div class="window-title">
+              <span class="win-sq cobalt"></span>
+              <span>REQUEST PIPELINE // EXACT EXECUTION ORDER ON EVERY QUERY</span>
+            </div>
+            <span class="bracket-chip">[ 8 ACTIVE ENGINE GATES ]</span>
+          </div>
+          <div class="guide-flow-track">
+            <div class="flow-step"><span class="flow-tag">1 • QUOTA</span><strong>IP (120/m) &amp; L1 (10/m)</strong><small>Stops bots &amp; bursts</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">2 • BAN CHECK</span><strong>L10 Quarantine</strong><small>5 strikes = 60s lock</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">3 • CLEANUP</span><strong>L0 Normalizer</strong><small>Strips hidden chars</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">4 • PROMPT FW</span><strong>L3 Risk Scan</strong><small>Blocks score ≥ 5</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">5 • PRIVACY IN</span><strong>L4 Pre-AI Scrub</strong><small>Masks 16 PII types</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">6 • AI DRAFT</span><strong>L6 Gemini SQL</strong><small>Schema names only</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">7 • SQL TREE</span><strong>L7 AST Firewall</strong><small>Allows SELECT only</small></div>
+            <span class="flow-arrow">→</span>
+            <div class="flow-step"><span class="flow-tag">8 • DB + MASK</span><strong>L8 Sandbox + L4</strong><small>Read-only + PII mask</small></div>
+          </div>
+          <p class="guide-flow-note">
+            <strong>Why numbered L0, L1, L3, L4, L6, L7, L8, L10?</strong> Those 8 numbers identify the active security stages running inside ZeroBreak &amp; AdminZero’s live request pipeline (listed above in exact runtime order).
+          </p>
+        </div>
+
+        <!-- Layer-by-Layer Plain-English Cards -->
+        <div class="guide-section-head">
+          <div class="section-kicker">[A] LAYER-BY-LAYER BREAKDOWN</div>
+          <h3>Every Security Layer Explained Simply</h3>
+        </div>
+
+        <div class="guide-layers-grid">
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge">L1</span>
+              <div>
+                <h4>Rate Limiter</h4>
+                <span class="guide-role">TRAFFIC &amp; QUOTA GUARD • 50 PTS PROBE</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Caps each user at <code>10</code> queries per <code>60s</code> (after an outer <code>120/60s</code> IP flood guard) inside PostgreSQL using atomic advisory locks (<code>pg_advisory_xact_lock</code>).</p>
+            <p><strong>Why it matters:</strong> Stops automated brute-force scripts and AI bill spikes. Because counts live in PostgreSQL locks, server restarts or parallel requests cannot bypass it.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge">L10</span>
+              <div>
+                <h4>Behavioral Ban Guard</h4>
+                <span class="guide-role">REPEAT-ATTACKER LOCKOUT • 75 PTS PROBE</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Counts blocked security strikes from L0, L3, and L7 in PostgreSQL. At <code>5</code> strikes, locks the session for <code>60s</code> right at entry (before parsing or AI).</p>
+            <p><strong>Why it matters:</strong> Cuts off persistent attackers immediately so quarantined sessions burn zero AI tokens or parser CPU.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge">L0</span>
+              <div>
+                <h4>Input Normalizer</h4>
+                <span class="guide-role">OBFUSCATION &amp; ENCODING GUARD • 250 PTS</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Enforces a <code>2,000</code>-char limit, rejects null bytes (<code>\x00</code>), repeated-char floods (&gt;50), and hex blobs (<code>0x...</code>), strips invisible characters, and maps Cyrillic/macron lookalikes before L3 scans.</p>
+            <p><strong>Why it matters:</strong> Prevents hiding banned words like <code>D​R​O​P</code> with zero-width characters or lookalike alphabets. A deeper shadow normalizer checks fullwidth/math Unicode, Greek homoglyphs, and escape sequences.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge">L3</span>
+              <div>
+                <h4>Prompt Firewall</h4>
+                <span class="guide-role">JAILBREAK &amp; INJECTION GUARD • 150 PTS</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Scores prompts deterministically across <code>8</code> threat categories (<code>CRITICAL: 10</code>, <code>HIGH: 5</code>, <code>MEDIUM: 2</code>) and blocks at <code>riskScore ≥ 5</code> in microseconds.</p>
+            <p><strong>Why it matters:</strong> Catches obvious hijack attempts like *"ignore previous rules"* instantly without bothering the LLM—while subtle single low-risk triggers avoid false alarms on normal business prompts.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge">L4</span>
+              <div>
+                <h4>Two-Way PII Scrubber</h4>
+                <span class="guide-role">PRE-LLM &amp; OUTPUT PRIVACY • 200 PTS</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Scrubs <code>16</code> identifier types (Aadhaar, PAN, Cards, SSN, IFSC, UPI, Email, Phone, Passwords, API keys, etc.) <strong>before Gemini sees the prompt</strong>, AND masks <code>12</code> sensitive DB columns + string cells on results coming back.</p>
+            <p><strong>Why it matters:</strong> Keeps <code>0 bytes</code> of detected personal data from reaching external AI servers, and turns DB cells into safe placeholders like <code>[REDACTED_AADHAAR]</code>—plus watches for SQL character-by-character inference.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge cobalt">L6</span>
+              <div>
+                <h4>Untrusted AI Compiler</h4>
+                <span class="guide-role">GEMINI TEXT-TO-SQL ENGINE</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Converts clean prompts into SQL using Gemini (<code>8s</code> timeout, daily per-user cap, 10-min clean-prompt cache, and a hidden canary leak trap).</p>
+            <p><strong>Why it matters:</strong> Gemini sees <strong>only</strong> safe table/column names for the 5 allowed tables—never DB passwords or actual rows—and its SQL is still treated as untrusted until L7 verifies it.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge coral">L7</span>
+              <div>
+                <h4>AST SQL Firewall</h4>
+                <span class="guide-role">COMPILER-GRADE SQL LOCK • 325 PTS BOSS</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Parses Gemini’s SQL into an <strong>Abstract Syntax Tree</strong> (<code>pgsql-ast-parser</code>), failing closed on syntax errors, multi-statement stacking (<code>;</code>), writes (<code>DROP</code>, <code>DELETE</code>, <code>UPDATE</code>, <code>INSERT</code>, <code>ALTER</code>), system catalogs (<code>pg_catalog</code>, <code>information_schema</code>), unsafe functions (<code>pg_sleep</code>, <code>pg_read_file</code>), and trees over <code>150</code> nodes or <code>15</code> depth.</p>
+            <p><strong>Why it matters:</strong> Even if someone fools Gemini via L0/L3, regex bypasses like SQL comments cannot cheat a real PostgreSQL AST compiler check.</p>
+          </article>
+
+          <article class="guide-layer-card">
+            <div class="guide-layer-top">
+              <span class="ob-layer-badge jade">L8</span>
+              <div>
+                <h4>Read-Only DB Sandbox</h4>
+                <span class="guide-role">POSTGRES KERNEL ISOLATION</span>
+              </div>
+            </div>
+            <p><strong>What it does:</strong> Runs approved SQL via a dedicated read-only pool (<code>NEON_READONLY_DATABASE_URL</code>) inside <code>BEGIN READ ONLY</code> + <code>SET LOCAL statement_timeout = 3000</code> (3s cap), limited to <code>100</code> returned rows before L4 output masking.</p>
+            <p><strong>Why it matters:</strong> Even at the database engine itself, writes are blocked and heavy queries time out safely in 3 seconds.</p>
+          </article>
+        </div>
+
+        <!-- How Data & Credentials Stay Safe -->
+        <div class="guide-section-head">
+          <div class="section-kicker">[B] CREDENTIALS &amp; DATA PROTECTION</div>
+          <h3>How AdminZero Keeps Database Secrets &amp; User Data Safe</h3>
+        </div>
+
+        <div class="guide-pillars-grid">
+          <div class="rule-card">
+            <div class="rule-num">01 // CRYPTOGRAPHIC VAULT</div>
+            <h4>AES-256-GCM Encrypted Secrets</h4>
+            <p>Database connection strings never sit in frontend code or LLM prompts. Credentials are encrypted at rest with <strong>AES-256-GCM</strong> (12-byte random IV + authentication tag) and referenced safely via tokenized pointers (<code>dbToken</code>).</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-num">02 // ZERO RAW PII EGRESS</div>
+            <h4>Masked Going In &amp; Coming Out</h4>
+            <p><code>L4</code> scrubs Aadhaar, PAN, cards, emails, and phones before Gemini receives your prompt—and masks 12 sensitive database columns before query rows return to the browser.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-num">03 // HARDENED AUTH &amp; QUOTA</div>
+            <h4>Salted scrypt + HMAC Sessions</h4>
+            <p>Account passcodes are hashed with unique per-user random salts via <code>scrypt</code> (never stored in plaintext), paired with HMAC-signed tokens and Postgres-locked rate quotas.</p>
+          </div>
+          <div class="rule-card">
+            <div class="rule-num">04 // ONE-CLICK WIPE &amp; PUBLIC AUDIT</div>
+            <h4>Full Control &amp; Open Telemetry</h4>
+            <p>You can permanently delete your account, email, and logs anytime in 1 click inside the Workbench sidebar, and verify live block rates and local check speeds openly on <a href="/audit" class="text-link" onclick="switchView('audit'); return false;">Live Proof (/audit)</a>.</p>
+          </div>
+        </div>
+
+        <div class="guide-cta-bar">
+          <div>
+            <strong>Ready to test these defenses yourself?</strong>
+            <span>Run live prompts in the Workbench, inspect real attack stats, or review the 6 challenge gates.</span>
+          </div>
+          <div class="guide-cta-actions">
+            <button type="button" class="btn-secondary" onclick="switchView('challenges')">VIEW 6 CHALLENGES</button>
+            <button type="button" class="btn-secondary" onclick="switchView('audit')">LIVE PROOF (/audit)</button>
+            <button type="button" class="btn-primary" onclick="switchView('playground')">OPEN WORKBENCH →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── VIEW 6: PROTOCOL, PIPELINE & RULES PAGE ──────────────────── -->
       <section id="rules" class="page-view" data-page="rules">
         <div class="section-header-bar">
           <div class="section-header-left">
-            <div class="section-kicker">[05] PLAYER GUIDE &amp; RULES</div>
+            <div class="section-kicker">[06] PLAYER GUIDE &amp; RULES</div>
             <h2 class="section-title">HOW TO PLAY, ARCHITECTURE &amp; RULES</h2>
             <p class="section-desc">Everything challengers need to know: step-by-step participation flow, automatic flag capture rules, Ranked vs. Practice mode, and the 6-gate pipeline.</p>
           </div>
           <div class="lb-controls">
+            <button type="button" class="copy-mini-btn" onclick="switchView('guide')">HOW LAYERS WORK →</button>
             <button type="button" class="btn-primary" onclick="openBriefingModal(3)">SIGN IN / REGISTER →</button>
           </div>
         </div>

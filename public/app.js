@@ -956,6 +956,11 @@ function switchView(rawName, syncHash = true) {
     audit: 'audit',
     liveproof: 'audit',
     'live-proof': 'audit',
+    guide: 'guide',
+    learn: 'guide',
+    architecture: 'guide',
+    'how-it-works': 'guide',
+    docs: 'guide',
     rules: 'rules',
     protocol: 'rules',
   };
@@ -972,7 +977,8 @@ function switchView(rawName, syncHash = true) {
   window.scrollTo({ top: 0, behavior: 'auto' });
 
   if (syncHash) {
-    const targetUrl = page === 'audit' ? '/audit' : '/#' + page;
+    const targetUrl =
+      page === 'audit' ? '/audit' : page === 'guide' ? '/guide' : '/#' + page;
     if (window.location.pathname + window.location.hash !== targetUrl) {
       history.replaceState(null, '', targetUrl);
     }
@@ -1081,8 +1087,13 @@ function initCTF(skipInitialMe = false) {
     });
   }
 
+  const cleanPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
   const initialRoute =
-    window.location.pathname === '/audit' ? 'audit' : window.location.hash || 'home';
+    cleanPath === '/audit'
+      ? 'audit'
+      : ['/guide', '/learn', '/architecture'].includes(cleanPath)
+        ? 'guide'
+        : window.location.hash || 'home';
   switchView(initialRoute, false);
 
   setAuthenticatedUI(Boolean(authToken && currentHandle));
